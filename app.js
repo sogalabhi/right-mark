@@ -14,11 +14,14 @@ function toggleMode() {
   $('password').autocomplete = s ? 'new-password' : 'current-password';
   $('authButton').textContent = s ? 'Create student account' : 'Login';
   $('resetPasswordButton').hidden = s || recoveryMode;
+  for (const id of ['fullName','mobileNumber','schoolAddress','classCourse','confirm']) {
+    const field=$(id); field.required=s; field.setAttribute('aria-required',String(s));
+  }
 }
 function say(t, bad = false) {
   $('accountMessage').textContent = t;
-  $('accountMessage').style.background = bad ? 'var(--error-bg)' : 'var(--info-bg)';
-  $('accountMessage').style.color = bad ? 'var(--error)' : 'var(--info)';
+  $('accountMessage').classList.toggle('isError', bad);
+  $('accountMessage').classList.toggle('isSuccess', !bad);
 }
 async function authenticate() {
   if (recoveryMode) return saveRecoveredPassword();
@@ -89,8 +92,8 @@ async function authenticate() {
         if (error) throw error;
         say('Registration successful. Your profile details are saved.');
         await updateSession();
-    showPage('dashboard');
-    if (pendingPracticeSubject) loadPracticeExams(pendingPracticeSubject);
+        if (pendingPracticeSubject) { showPage('practice',{subject:pendingPracticeSubject}); sessionStorage.removeItem('rightMarkPracticeSubject'); }
+        else showPage('dashboard');
       } else {
         say('Registration received. Confirm your email, then log in. Your details are stored in your registration metadata.');
       }
@@ -102,7 +105,8 @@ async function authenticate() {
       if (r.error) throw r.error;
       say('Login successful.');
       await updateSession();
-      showPage('dashboard');
+      if (pendingPracticeSubject) { showPage('practice',{subject:pendingPracticeSubject}); sessionStorage.removeItem('rightMarkPracticeSubject'); }
+      else showPage('dashboard');
     }
   } catch (e) {
     say(e.message || 'Authentication failed.', true);
@@ -215,6 +219,8 @@ async function updateSession() {
   $('profileEmail').textContent = u.email || '—';
   $('profileName').textContent = u.user_metadata?.full_name || 'Not added yet';
   $('profileRole').textContent = 'Student';
+  $('adminPanel').classList.add('hidden');
+  $('materialsAdmin').classList.add('hidden');
   try {
     const p = await sb.from('profiles').select('full_name,email,role').eq('id', u.id).maybeSingle();
     if (request !== sessionRequest) return;
@@ -251,6 +257,10 @@ function clearStudentRuntime() {
   practiceLocked = false;
   if ($('examRunner')) { $('examRunner').replaceChildren(); $('examRunner').classList.add('hidden'); }
   if ($('practiceQuestionHost')) $('practiceQuestionHost').replaceChildren();
+  if ($('resultsContent')) $('resultsContent').replaceChildren();
+  if ($('resultsSummary')) { $('resultsSummary').replaceChildren(); $('resultsSummary').hidden = true; }
+  if ($('attemptCount')) ['attemptCount','bestPercentage','latestAttempt'].forEach(id => $(id).textContent='—');
+  if ($('dashboardNoAttempts')) $('dashboardNoAttempts').hidden=true;
 }
 async function loadDashboardSummary(userId, request) {
   try {
@@ -258,12 +268,13 @@ async function loadDashboardSummary(userId, request) {
     if (request !== sessionRequest || currentUserId !== userId) return;
     if (error) throw error;
     const attempts = data || [];
+    $('dashboardNoAttempts').hidden = attempts.length > 0;
     $('attemptCount').textContent = String(attempts.length);
     $('bestPercentage').textContent = attempts.length ? `${Math.max(...attempts.map(a => Number(a.percentage) || 0))}%` : '—';
     $('latestAttempt').textContent = attempts.length ? `${Number(attempts[0].percentage) || 0}%` : '—';
     $('latestAttempt').title = attempts.length ? new Date(attempts[0].created_at).toLocaleDateString() : 'No exam attempts yet';
   } catch {
-    if (request === sessionRequest) ['attemptCount','bestPercentage','latestAttempt'].forEach(id => $(id).textContent = '—');
+    if (request === sessionRequest) { ['attemptCount','bestPercentage','latestAttempt'].forEach(id => $(id).textContent = '—'); $('dashboardNoAttempts').hidden = true; }
   }
 }
 async function signOut() {
@@ -297,8 +308,7 @@ async function adminRequire() {
 function adminMsg(id, msg, bad = false) {
   const el = $(id);
   el.textContent = msg;
-  el.style.background = bad ? 'var(--error-bg)' : 'var(--info-bg)';
-  el.style.color = bad ? 'var(--error)' : 'var(--info)';
+  el.classList.toggle('isError', bad); el.classList.toggle('isSuccess', !bad);
 }
 async function adminRefreshExams() {
   try {
@@ -324,6 +334,7 @@ async function adminRefreshExams() {
     await adminLoadSelectedExam();
   } catch (e) {
     adminMsg('adminExamMessage', e.message || 'Could not load exams.', true);
+    appendAction($('adminExamMessage'),'Retry',()=>adminRefreshExams());
   }
 }
 async function adminCreateExam() {
@@ -481,8 +492,7 @@ async function adminSetPublished(published) {
 function materialAdminMessage(message, bad = false) {
   const el = $('materialAdminMessage');
   el.textContent = message;
-  el.style.background = bad ? 'var(--error-bg)' : 'var(--info-bg)';
-  el.style.color = bad ? 'var(--error)' : 'var(--info)';
+  el.classList.toggle('isError', bad); el.classList.toggle('isSuccess', !bad);
 }
 function materialSafeText(tag, cls, value) {
   const el = document.createElement(tag);
@@ -490,13 +500,16 @@ function materialSafeText(tag, cls, value) {
   el.textContent = value ?? '';
   return el;
 }
+let materialsLoadRequest = 0;
 async function loadStudyMaterials() {
   if (!sb) return;
+  const request=++materialsLoadRequest;
   const {
     data: {
       user
     }
   } = await sb.auth.getUser();
+  if(request!==materialsLoadRequest)return;
   if (!user) {
     $('materialsMessage').textContent = 'Please log in to view study materials.';
     $('materialsList').innerHTML = '';
@@ -511,6 +524,7 @@ async function loadStudyMaterials() {
     } = await sb.from('study_materials').select('id,title,description,class_name,subject,chapter,file_name,storage_path,is_published,created_at').order('created_at', {
       ascending: false
     });
+    if(request!==materialsLoadRequest || currentUserId && user.id!==currentUserId)return;
     if (error) throw error;
     const rows = data || [];
     $('materialsMessage').textContent = rows.length ? `${rows.length} study material(s) available.` : 'No published study materials are available yet.';
@@ -529,8 +543,8 @@ async function loadStudyMaterials() {
       return;
     }
     for (const item of rows) {
-      const card = document.createElement('div');
-      card.style.cssText = 'border:1px solid var(--line);border-radius:10px;padding:13px;margin:10px 0;background:var(--surface)';
+      const card = document.createElement('article');
+      card.className = 'materialCard';
       card.appendChild(materialSafeText('strong', '', item.title));
       const meta = [item.class_name ? 'Class ' + item.class_name : '', item.subject || '', item.chapter || ''].filter(Boolean).join(' • ');
       card.appendChild(materialSafeText('div', 'small', meta));
@@ -569,7 +583,9 @@ async function loadStudyMaterials() {
       if (profile?.role === 'admin') renderMaterialsAdmin(rows);
     }
   } catch (e) {
+    if(request!==materialsLoadRequest)return;
     $('materialsMessage').textContent = 'Could not load materials: ' + (e.message || 'Check study_materials table and Storage policies.');
+    appendAction($('materialsList'),'Retry loading materials',()=>loadStudyMaterials());
   }
 }
 function renderMaterialsAdmin(rows) {
@@ -581,9 +597,9 @@ function renderMaterialsAdmin(rows) {
   }
   for (const item of rows) {
     const line = document.createElement('div');
-    line.style.cssText = 'border-bottom:1px solid var(--line);padding:10px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+    line.className = 'manageRow';
     const info = document.createElement('div');
-    info.style.flex = '1';
+    info.className = 'manageInfo';
     info.appendChild(materialSafeText('strong', '', item.title));
     info.appendChild(materialSafeText('div', 'small', (item.is_published ? 'Published' : 'Draft') + ' • ' + (item.subject || '') + ' • ' + (item.file_name || '')));
     const publish = document.createElement('button');
@@ -696,8 +712,10 @@ let practiceQuestions = [],
 function practiceMessage(message, bad = false) {
   const el = $('practiceMessage');
   el.textContent = message;
-  el.style.background = bad ? 'var(--error-bg)' : 'var(--info-bg)';
-  el.style.color = bad ? 'var(--error)' : 'var(--info)';
+  el.classList.toggle('isError', bad); el.classList.toggle('isSuccess', !bad);
+}
+function appendAction(host, label, action, cls = 'outline') {
+  const button=document.createElement('button');button.type='button';button.className=cls;button.textContent=label;button.addEventListener('click',action);host.appendChild(button);return button;
 }
 async function loadPracticeExams(subject = '') {
   if (!sb) return;
@@ -716,6 +734,7 @@ async function loadPracticeExams(subject = '') {
   if (!user) {
     $('practiceExamSelect').innerHTML = '<option value="">Login to view question banks</option>';
     practiceMessage('Please log in to practise MCQs.', true);
+    appendAction(host,'Log in to continue',()=>showPage('account',{mode:'signin'}),'primary');
     return;
   }
   practiceMessage('Loading published question banks…');
@@ -745,8 +764,11 @@ async function loadPracticeExams(subject = '') {
       return;
     }
     practiceMessage(data?.length ? `${data.length} published question bank(s) available.` : 'No published question banks yet. The administrator must publish the chapter banks first.');
+    if(!data?.length)appendAction(host,'Check again',()=>loadPracticeExams(subject));
   } catch (e) {
+    if (request !== practiceLoadRequest) return;
     practiceMessage('Could not load question banks: ' + (e.message || 'Check exam access policies.'), true);
+    appendAction(host,'Retry loading banks',()=>loadPracticeExams(subject));
   }
 }
 $('practiceExamSelect').addEventListener('change', () => startPracticeBank($('practiceExamSelect').value));
@@ -781,6 +803,7 @@ async function startPracticeBank(examId) {
   } catch (e) {
     if (request !== practiceLoadRequest) return;
     practiceMessage(e.message || 'Could not load questions.', true);
+    appendAction(host,'Retry this question bank',()=>startPracticeBank(examId));
   }
 }
 function renderPracticeQuestion() {
@@ -808,7 +831,7 @@ function renderPracticeQuestion() {
   card.className = 'practiceCard';
   card.appendChild(safeText('div', 'small', `Question ${practiceIndex + 1} of ${practiceQuestions.length} • ${q.marks} mark(s)`));
   const question = safeText('h3', '', q.question_text);
-  question.style.lineHeight = '1.45';
+  question.className = 'practiceQuestionTitle';
   card.appendChild(question);
   const group = document.createElement('div');
   group.id = 'practiceOptions';
@@ -871,15 +894,13 @@ async function checkPracticeAnswer(questionId, button) {
     practiceLocked = true;
     const correct = !!data.is_correct;
     feedback.textContent = `${correct ? 'Correct!' : 'Not correct.'} Correct answer: ${'ABCD'[Number(data.correct_option)]}. ${data.explanation || ''}`;
-    feedback.style.background = correct ? 'var(--success-bg)' : 'var(--error-bg)';
-    feedback.style.color = correct ? 'var(--success)' : 'var(--error)';
+    feedback.classList.toggle('isSuccess',correct); feedback.classList.toggle('isError',!correct);
     document.querySelectorAll('input[name="practiceChoice"]').forEach(x => x.disabled = true);
     $('practiceNext').disabled = false;
   } catch (e) {
     if (request !== practiceCheckRequest) return;
     feedback.textContent = 'Could not check answer: ' + (e.message || 'Please try again.');
-    feedback.style.background = 'var(--error-bg)';
-    feedback.style.color = 'var(--error)';
+    feedback.classList.add('isError'); feedback.classList.remove('isSuccess');
     button.disabled = false;
   }
 } // Student-facing online examinations. Correct answers are never fetched by the browser.
@@ -888,18 +909,17 @@ let activeOnlineExam = null,
   onlineSelections = {},
   onlineTimer = null,
   onlineSecondsLeft = 0,
-  onlineSubmitting = false;
+  onlineSubmitting = false,
+  onlineDeadline = 0;
 function testMessage(message, bad = false) {
   const el = $('testsMessage');
   el.textContent = message;
-  el.style.background = bad ? 'var(--error-bg)' : 'var(--info-bg)';
-  el.style.color = bad ? 'var(--error)' : 'var(--info)';
+  el.classList.toggle('isError', bad); el.classList.toggle('isSuccess', !bad);
 }
 function resultMessage(message, bad = false) {
   const el = $('resultsMessage');
   el.textContent = message;
-  el.style.background = bad ? 'var(--error-bg)' : 'var(--info-bg)';
-  el.style.color = bad ? 'var(--error)' : 'var(--info)';
+  el.classList.toggle('isError', bad); el.classList.toggle('isSuccess', !bad);
 }
 function safeText(tag, cls, value) {
   const el = document.createElement(tag);
@@ -922,6 +942,10 @@ async function loadOnlineTests() {
     runner.classList.add('hidden');
     return;
   }
+  if (activeOnlineExam) {
+    runner.classList.remove('hidden');
+    testMessage(`Your ${activeOnlineExam.title} is still in progress. Your answers and timer are preserved.`);
+  }
   testMessage('Loading published examinations…');
   host.innerHTML = '';
   try {
@@ -934,12 +958,13 @@ async function loadOnlineTests() {
     if (error) throw error;
     if (!data?.length) {
       testMessage('No examinations have been published yet. Please check again later.');
+      appendAction(host,'Check again',()=>loadOnlineTests());
       return;
     }
     testMessage(`${data.length} published examination(s) available.`);
     data.forEach(ex => {
       const card = document.createElement('div');
-      card.style.cssText = 'border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0;background:var(--surface)';
+      card.className = 'examCard';
       card.appendChild(safeText('strong', '', ex.title));
       if (ex.description) card.appendChild(safeText('p', 'small', ex.description));
       card.appendChild(safeText('p', 'small', `Duration: ${ex.duration_minutes} minutes`));
@@ -952,10 +977,16 @@ async function loadOnlineTests() {
     });
   } catch (e) {
     testMessage('Could not load examinations: ' + (e.message || 'Check exams table and access policies.'), true);
+    appendAction(host,'Retry loading examinations',()=>loadOnlineTests());
   }
 }
 async function startOnlineExam(examId) {
   if (activeOnlineExam) {
+    if (activeOnlineExam.id === examId) {
+      $('examRunner').classList.remove('hidden');
+      $('examRunner').scrollIntoView({behavior:motionOff.matches?'auto':'smooth',block:'start'});
+      return;
+    }
     if (!confirm('A test is already in progress. Submit it now and start another?')) return;
     await submitOnlineExam(true);
     if (activeOnlineExam) return;
@@ -985,6 +1016,7 @@ async function startOnlineExam(examId) {
     onlineSelections = {};
     onlineSubmitting = false;
     onlineSecondsLeft = Math.max(1, Number(ex.duration_minutes) || 30) * 60;
+    onlineDeadline = Date.now() + onlineSecondsLeft * 1000;
     $('examRunner').classList.remove('hidden');
     renderOnlineExam();
     startOnlineTimer();
@@ -994,6 +1026,7 @@ async function startOnlineExam(examId) {
     });
   } catch (e) {
     testMessage(e.message || 'Could not start examination.', true);
+    appendAction($('availableExams'),'Retry starting this examination',()=>startOnlineExam(examId));
   }
 }
 function renderOnlineExam() {
@@ -1003,19 +1036,38 @@ function renderOnlineExam() {
   host.appendChild(title);
   const info = safeText('div', 'notice', `Duration: ${activeOnlineExam.duration_minutes} minutes • Questions: ${onlineQuestions.length} • Total marks: ${onlineQuestions.reduce((n, q) => n + Number(q.marks || 1), 0)}`);
   host.appendChild(info);
-  const timer = safeText('div', 'head', 'Time remaining: ' + formatOnlineTime(onlineSecondsLeft));
+  const sticky = document.createElement('div');
+  sticky.className = 'examSticky no-print';
+  const timer = safeText('div', 'examTimer', 'Time remaining: ' + formatOnlineTime(onlineSecondsLeft));
   timer.id = 'onlineExamTimer';
-  timer.style.marginTop = '12px';
-  host.appendChild(timer);
+  timer.setAttribute('role','timer');
+  timer.setAttribute('aria-live','off');
+  const answered = safeText('div', 'small', '0 of ' + onlineQuestions.length + ' answered');
+  answered.id = 'onlineAnsweredCount';
+  sticky.append(timer, answered);
+  host.appendChild(sticky);
+  const nav = document.createElement('nav');
+  nav.className = 'examNav no-print';
+  nav.setAttribute('aria-label','Jump to question');
+  onlineQuestions.forEach((q, i) => {
+    const link = document.createElement('a');
+    link.href = `#online-question-${i+1}`;
+    link.textContent = String(i+1);
+    link.setAttribute('aria-label',`Question ${i+1}${onlineSelections[q.id] === undefined ? ', unanswered' : ', answered'}`);
+    link.setAttribute('aria-current', i === 0 ? 'true' : 'false');
+    nav.appendChild(link);
+  });
+  host.appendChild(nav);
   onlineQuestions.forEach((q, i) => {
     const block = document.createElement('div');
-    block.style.cssText = 'border:1px solid var(--line);border-radius:10px;padding:13px;margin:12px 0;background:var(--surface)';
+    block.className = 'examQuestion';
+    block.id = `online-question-${i+1}`;
     const question = safeText('div', '', `${i + 1}. ${q.question_text} (${q.marks} mark${Number(q.marks) === 1 ? '' : 's'})`);
-    question.style.fontWeight = '750';
+    question.className = 'examQuestionTitle';
     block.appendChild(question);
     [q.option_a, q.option_b, q.option_c, q.option_d].forEach((option, j) => {
       const label = document.createElement('label');
-      label.style.cssText = 'display:block;padding:8px 4px;cursor:pointer';
+      label.className = 'answerOption';
       const radio = document.createElement('input');
       radio.type = 'radio';
       radio.name = 'online_q_' + q.id;
@@ -1023,17 +1075,35 @@ function renderOnlineExam() {
       radio.checked = onlineSelections[q.id] === j;
       radio.addEventListener('change', () => {
         onlineSelections[q.id] = j;
+        answered.textContent = `${Object.keys(onlineSelections).length} of ${onlineQuestions.length} answered`;
+        nav.children[i].setAttribute('aria-label',`Question ${i+1}, answered`);
       });
-      label.append(radio, document.createTextNode(' ' + 'ABCD'[j] + '. ' + option));
+      label.append(radio, safeText('span','','' + 'ABCD'[j] + '. ' + option));
       block.appendChild(label);
     });
     host.appendChild(block);
   });
+  if('IntersectionObserver' in window){
+    if(window.examQuestionObserver)window.examQuestionObserver.disconnect();
+    window.examQuestionObserver=new IntersectionObserver(entries=>{
+      const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];
+      if(!visible)return;
+      const index=onlineQuestions.findIndex((_,i)=>`online-question-${i+1}`===visible.target.id);
+      Array.from(nav.children).forEach((link,i)=>link.setAttribute('aria-current',String(i===index)));
+    },{rootMargin:'-20% 0px -65% 0px',threshold:0});
+    host.querySelectorAll('.examQuestion').forEach(question=>window.examQuestionObserver.observe(question));
+  }
   const submit = document.createElement('button');
   submit.className = 'gold';
   submit.textContent = 'Submit examination';
-  submit.addEventListener('click', () => submitOnlineExam(false));
+  submit.setAttribute('aria-haspopup','dialog');
+  submit.addEventListener('click', () => openSubmitConfirmation());
   host.appendChild(submit);
+  const reviewLink = document.createElement('a');
+  reviewLink.href = '#online-question-1';
+  reviewLink.className = 'outline no-print';
+  reviewLink.textContent = 'Review answered questions';
+  host.appendChild(reviewLink);
 }
 function formatOnlineTime(seconds) {
   const m = Math.floor(seconds / 60),
@@ -1044,7 +1114,7 @@ function startOnlineTimer() {
   if (onlineTimer) clearInterval(onlineTimer);
   onlineTimer = setInterval(() => {
     if (!activeOnlineExam) return;
-    onlineSecondsLeft = Math.max(0, onlineSecondsLeft - 1);
+    onlineSecondsLeft = Math.max(0, Math.ceil((onlineDeadline - Date.now()) / 1000));
     const el = $('onlineExamTimer');
     if (el) el.textContent = 'Time remaining: ' + formatOnlineTime(onlineSecondsLeft);
     if (onlineSecondsLeft <= 0) {
@@ -1054,186 +1124,147 @@ function startOnlineTimer() {
     }
   }, 1000);
 }
+function refreshOnlineTimer() {
+  if (!activeOnlineExam || !onlineDeadline) return;
+  onlineSecondsLeft = Math.max(0, Math.ceil((onlineDeadline - Date.now()) / 1000));
+  const el = $('onlineExamTimer');
+  if (el) el.textContent = 'Time remaining: ' + formatOnlineTime(onlineSecondsLeft);
+  if (onlineSecondsLeft <= 0 && !onlineSubmitting) submitOnlineExam(true);
+}
+document.addEventListener('visibilitychange', refreshOnlineTimer);
+window.addEventListener('pageshow', refreshOnlineTimer);
+function openSubmitConfirmation() {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'submitDialog';
+  dialog.setAttribute('aria-labelledby','submitDialogTitle');
+  const title = safeText('h2','','Submit this examination?');
+  title.id = 'submitDialogTitle';
+  const count = Object.keys(onlineSelections).length;
+  dialog.append(title, safeText('p','small',`${count} of ${onlineQuestions.length} questions answered. You cannot change answers after submitting.`));
+  const actions = document.createElement('div');
+  actions.className = 'practiceActions';
+  const cancel = document.createElement('button');
+  cancel.className = 'outline'; cancel.textContent = 'Keep working'; cancel.addEventListener('click',()=>dialog.close());
+  const submit = document.createElement('button');
+  submit.className = 'gold'; submit.textContent = 'Submit now'; submit.addEventListener('click',async()=>{dialog.close();dialog.remove();await submitOnlineExam(true);});
+  actions.append(cancel,submit); dialog.append(actions); document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove());
+  dialog.showModal(); cancel.focus();
+}
 async function submitOnlineExam(autoSubmit) {
   if (!activeOnlineExam || onlineSubmitting) return;
   if (!autoSubmit && !confirm('Submit your answers now? You cannot change them after submission.')) return;
   onlineSubmitting = true;
-  if (onlineTimer) {
-    clearInterval(onlineTimer);
-    onlineTimer = null;
-  }
+  if (onlineTimer) clearInterval(onlineTimer);
+  onlineTimer = null;
   const submitButton = $('examRunner').querySelector('button');
   if (submitButton) submitButton.disabled = true;
-  const payload = onlineQuestions.map(q => ({
-    question_id: q.id,
-    selected_option: onlineSelections[q.id] === undefined ? null : onlineSelections[q.id]
-  }));
+  const exam = activeOnlineExam;
+  const questions = onlineQuestions.slice();
+  const selections = {...onlineSelections};
+  const payload = questions.map(q => ({question_id:q.id,selected_option:selections[q.id] === undefined ? null : selections[q.id]}));
+  let result;
   try {
-    const {
-      data,
-      error
-    } = await sb.rpc('submit_exam', {
-      p_exam_id: activeOnlineExam.id,
-      p_answers: payload
-    });
+    const {data,error} = await sb.rpc('submit_exam',{p_exam_id:exam.id,p_answers:payload});
     if (error) throw error;
-    const examTitle = activeOnlineExam.title,
-      submittedExamId = activeOnlineExam.id,
-      questions = onlineQuestions.slice();
-    activeOnlineExam = null;
-    onlineSubmitting = false;
-    const host = $('examRunner');
-    host.innerHTML = '';
-    const summary = safeText('div', 'notice', `Submitted: ${examTitle}`);
-    host.appendChild(summary);
-    const score = safeText('h2', '', `${data.score} / ${data.total_marks}`);
-    score.style.cssText = 'font-size:34px;text-align:center;color:var(--ink)';
-    host.appendChild(score);
-    const pct = safeText('h3', '', `${data.percentage}%`);
-    pct.style.textAlign = 'center';
-    host.appendChild(pct);
-    host.appendChild(safeText('p', 'small', 'Your result has been saved to your account.'));
-    host.appendChild(safeText('h3', '', 'Answer review'));
-    const reviewById = new Map((data.review || []).map(x => [x.question_id, x]));
-    const {
-      data: {
-        user: resultUser
-      }
-    } = await sb.auth.getUser();
-    const studentName = resultUser?.user_metadata?.full_name || resultUser?.email || 'Student';
-    const {
-      data: studentProfile
-    } = await sb.from('profiles').select('mobile_number,school_college_address,class_course').eq('id', resultUser.id).maybeSingle();
-    const mobileNumber = studentProfile?.mobile_number || resultUser?.user_metadata?.mobile_number || 'Not provided';
-    const schoolAddress = studentProfile?.school_college_address || resultUser?.user_metadata?.school_college_address || 'Not provided';
-    const classCourse = studentProfile?.class_course || resultUser?.user_metadata?.class_course || 'Not provided';
-    const {
-      data: studentAttempts,
-      error: attemptError
-    } = await sb.from('attempts').select('id,created_at').eq('student_id', resultUser.id).eq('exam_id', submittedExamId).order('created_at', {
-      ascending: true
-    });
-    const attemptNumber = attemptError ? 'Not available' : (studentAttempts || []).length;
-    const identity = safeText('p', 'small', `Student: ${studentName} Mobile Number: ${mobileNumber} School / College Address: ${schoolAddress} Class / Course: ${classCourse} Attempt: ${attemptNumber} Date: ${new Date().toLocaleDateString()}`);
-    identity.classList.add('print-meta');
-    host.appendChild(identity);
-    questions.forEach((q, i) => {
-      const r = reviewById.get(q.id);
-      if (!r) return;
-      const block = document.createElement('div');
-      block.style.cssText = 'border-top:1px solid var(--line);padding:12px 0;break-inside:avoid';
-      block.appendChild(safeText('strong', '', `${i + 1}. ${q.question_text} (${q.marks} mark${Number(q.marks) === 1 ? '' : 's'})`));
-      const options = [q.option_a, q.option_b, q.option_c, q.option_d];
-      options.forEach((option, j) => {
-        const chosen = onlineSelections[q.id] === j;
-        const correct = Number(r.correct_option) === j;
-        let marker = '';
-        if (chosen) marker += ' Student answer';
-        if (correct) marker += (marker ? ' • ' : '') + 'Correct answer';
-        const line = safeText('p', 'small', `${'ABCD'[j]}. ${option}${marker ? ' — ' + marker : ''}`);
-        if (correct) {
-          line.style.color = 'var(--success)';
-          line.style.fontWeight = '800';
-        } else if (chosen) {
-          line.style.color = 'var(--error)';
-          line.style.fontWeight = '800';
-        }
-        block.appendChild(line);
-      });
-      const good = !!r.is_correct;
-      const feedback = safeText('div', 'notice', `${good ? 'Correct' : 'Incorrect'} • Correct answer: ${'ABCD'[Number(r.correct_option)]}`);
-      feedback.style.marginTop = '8px';
-      feedback.style.background = good ? 'var(--success-bg)' : 'var(--error-bg)';
-      feedback.style.color = good ? 'var(--success)' : 'var(--error)';
-      block.appendChild(feedback);
-      if (r.explanation) block.appendChild(safeText('p', 'small', 'Explanation: ' + r.explanation));
-      host.appendChild(block);
-    });
-    const printBtn = document.createElement('button');
-    printBtn.className = 'gold no-print';
-    printBtn.textContent = 'Print / Save Evaluated Paper as PDF';
-    printBtn.addEventListener('click', () => {
-      document.body.classList.add('print-evaluated');
-      window.print();
-    });
-    host.appendChild(printBtn);
-    const btn = document.createElement('button');
-    btn.className = 'primary no-print';
-    btn.textContent = 'Back to examinations';
-    btn.addEventListener('click', () => {
-      host.classList.add('hidden');
-      loadOnlineTests();
-    });
-    host.appendChild(btn);
-    loadOnlineResults();
+    result = data;
   } catch (e) {
     onlineSubmitting = false;
     if (submitButton) submitButton.disabled = false;
-    testMessage('Submission failed: ' + (e.message || 'Secure grading function may not be installed.'), true);
-    if (autoSubmit) testMessage('Time ended, but automatic submission failed. Please contact the administrator: ' + (e.message || 'unknown error'), true);
-  }
-}
-async function loadOnlineResults() {
-  if (!sb) return;
-  const {
-    data: {
-      user
-    }
-  } = await sb.auth.getUser();
-  const host = $('resultsContent');
-  host.innerHTML = '';
-  if (!user) {
-    resultMessage('Please log in to view your examination results.', true);
+    const reason = e.message || 'The server did not confirm the submission.';
+    testMessage(`Submission was not confirmed: ${reason}. Check My results before attempting again.`, true);
+    if (autoSubmit && onlineSecondsLeft <= 0) testMessage(`Time ended, but submission was not confirmed: ${reason}. Check My results before attempting again.`, true);
     return;
   }
+
+  // The RPC confirmed the save. Clear the live exam before running optional review work.
+  activeOnlineExam = null;
+  onlineQuestions = [];
+  onlineSelections = {};
+  onlineDeadline = 0;
+  onlineSubmitting = false;
+  const host = $('examRunner');
+  host.replaceChildren();
+  host.classList.remove('hidden');
+  host.appendChild(safeText('div','notice',`Submitted: ${exam.title}. Your result has been saved.`));
+  if (result && result.score !== undefined && result.total_marks !== undefined && result.percentage !== undefined) {
+    const score = safeText('h2','',`${result.score} / ${result.total_marks}`);
+    score.classList.add('resultScore');
+    host.append(score,safeText('h3','',`${result.percentage}%`));
+  } else {
+    host.appendChild(safeText('p','notice','Your submission is saved. The result details are unavailable here; check My Results.'));
+  }
+  host.append(safeText('p','small','Your result is saved to your account.'),safeText('h3','','Answer review'));
+  const reviewById = new Map((Array.isArray(result?.review) ? result.review : []).map(x=>[x.question_id,x]));
+  try {
+    const {data:{user}} = await sb.auth.getUser();
+    if (user) {
+      let studentName = user.user_metadata?.full_name || user.email || 'Student';
+      let mobile = user.user_metadata?.mobile_number || 'Not provided';
+      let school = user.user_metadata?.school_college_address || 'Not provided';
+      let course = user.user_metadata?.class_course || 'Not provided';
+      const {data:profile} = await sb.from('profiles').select('full_name,mobile_number,school_college_address,class_course').eq('id',user.id).maybeSingle();
+      if (profile) { studentName=profile.full_name||studentName; mobile=profile.mobile_number||mobile; school=profile.school_college_address||school; course=profile.class_course||course; }
+      const {data:attempts,error} = await sb.from('attempts').select('id,created_at').eq('student_id',user.id).eq('exam_id',exam.id).order('created_at',{ascending:true});
+      const attempt = error ? 'Not available' : String((attempts||[]).length);
+      const identity = safeText('p','small',`Student: ${studentName} • Mobile: ${mobile} • School: ${school} • Class / Course: ${course} • Attempt: ${attempt} • Date: ${new Date().toLocaleDateString()}`);
+      identity.classList.add('print-meta'); host.append(identity);
+    }
+  } catch { host.appendChild(safeText('p','small','Profile details were unavailable for the printable copy.')); }
+  questions.forEach((q,i)=>{
+    const review=reviewById.get(q.id); if(!review)return;
+    const block=document.createElement('section'); block.className='examQuestion';
+    block.appendChild(safeText('strong','',`${i+1}. ${q.question_text} (${q.marks} mark${Number(q.marks)===1?'':'s'})`));
+    [q.option_a,q.option_b,q.option_c,q.option_d].forEach((option,j)=>{
+      const chosen=selections[q.id]===j,correct=Number(review.correct_option)===j;
+      const line=safeText('p',`reviewOption${correct?' isCorrect':''}${chosen?' isChosen':''}`,`${'ABCD'[j]}. ${option}${chosen?' — Your answer':''}${correct?' — Correct answer':''}`);
+      block.appendChild(line);
+    });
+    block.appendChild(safeText('div',`notice reviewFeedback ${review.is_correct?'isCorrect':'isIncorrect'}`,`${review.is_correct?'Correct':'Incorrect'} • Correct answer: ${'ABCD'[Number(review.correct_option)]}`));
+    if(review.explanation)block.appendChild(safeText('p','small','Explanation: '+review.explanation));
+    host.appendChild(block);
+  });
+  const printBtn=document.createElement('button'); printBtn.className='gold no-print'; printBtn.textContent='Print / Save evaluated paper as PDF';
+  printBtn.addEventListener('click',()=>{document.body.classList.add('print-evaluated');window.print();}); host.appendChild(printBtn);
+  const back=document.createElement('button'); back.className='primary no-print'; back.textContent='Back to examinations';
+  back.addEventListener('click',()=>{host.classList.add('hidden');loadOnlineTests();}); host.appendChild(back);
+  loadOnlineResults();
+  loadDashboardSummary(currentUserId,sessionRequest);
+}
+let resultsLoadRequest = 0;
+async function loadOnlineResults() {
+  if (!sb) return;
+  const request=++resultsLoadRequest;
+  const {data:{user}}=await sb.auth.getUser();
+  if(request!==resultsLoadRequest)return;
+  const host=$('resultsContent'),summary=$('resultsSummary');
+  host.replaceChildren(); summary.replaceChildren(); summary.hidden=true;
+  if(!user){resultMessage('Please log in to view your examination results.',true);return;}
   resultMessage('Loading your results…');
   try {
-    const {
-      data,
-      error
-    } = await sb.from('attempts').select('id,exam_id,score,total_marks,percentage,created_at,exams(title)').eq('student_id', user.id).order('created_at', {
-      ascending: true
-    });
-    if (error) throw error;
-    if (!data?.length) {
-      resultMessage('No online examinations attempted yet.');
-      return;
-    }
-    const attemptCounts = new Map();
-    const rows = data.map(a => {
-      const n = (attemptCounts.get(a.exam_id) || 0) + 1;
-      attemptCounts.set(a.exam_id, n);
-      return {
-        ...a,
-        attemptNumber: n
-      };
-    }).reverse();
-    resultMessage(`${data.length} examination attempt(s) found.`);
-    const table = document.createElement('table');
-    table.style.cssText = 'width:100%;border-collapse:collapse;min-width:560px';
-    const thead = document.createElement('thead'),
-      hr = document.createElement('tr');
-    ['Examination', 'Attempt', 'Score', 'Percentage', 'Date'].forEach(t => {
-      const th = safeText('th', '', t);
-      th.style.cssText = 'text-align:left;padding:10px;border-bottom:2px solid var(--line)';
-      hr.appendChild(th);
-    });
-    thead.appendChild(hr);
-    table.appendChild(thead);
-    const body = document.createElement('tbody');
-    rows.forEach(a => {
-      const tr = document.createElement('tr');
-      [a.exams?.title || 'Examination', `Attempt ${a.attemptNumber}`, `${a.score}/${a.total_marks}`, `${a.percentage}%`, new Date(a.created_at).toLocaleString()].forEach(v => {
-        const td = safeText('td', '', v);
-        td.style.cssText = 'padding:10px;border-bottom:1px solid var(--line)';
-        tr.appendChild(td);
+    const {data,error}=await sb.from('attempts').select('id,exam_id,score,total_marks,percentage,created_at,exams(title)').eq('student_id',user.id).order('created_at',{ascending:true});
+    if(request!==resultsLoadRequest || currentUserId && currentUserId!==user.id)return;
+    if(error)throw error;
+    if(!data?.length){resultMessage('No online examinations attempted yet. Your saved results will appear here.');return;}
+    const counts=new Map();
+    const rows=data.map(attempt=>{const number=(counts.get(attempt.exam_id)||0)+1;counts.set(attempt.exam_id,number);return {...attempt,attemptNumber:number};}).reverse();
+    const percentages=data.map(a=>Number(a.percentage)||0);
+    summary.hidden=false;
+    [`${data.length} attempts`,`Best ${Math.max(...percentages)}%`,`Average ${Math.round(percentages.reduce((n,x)=>n+x,0)/percentages.length)}%`].forEach(label=>summary.appendChild(safeText('span','resultPill',label)));
+    resultMessage(`${data.length} examination attempt(s) found. Average is the mean percentage across all attempts.`);
+    const list=document.createElement('div');list.className='resultList';
+    rows.forEach(attempt=>{
+      const card=document.createElement('article');card.className='resultCard';
+      card.appendChild(safeText('h3','',attempt.exams?.title||'Examination'));
+      const details=document.createElement('div');details.className='resultDetails';
+      [["Attempt",`Attempt ${attempt.attemptNumber}`],["Score",`${attempt.score}/${attempt.total_marks}`],["Percentage",`${attempt.percentage}%`],["Date",new Date(attempt.created_at).toLocaleString()]].forEach(([label,value])=>{
+        const item=document.createElement('div');const strong=safeText('strong','',`${label}: `);item.append(strong,document.createTextNode(value));details.appendChild(item);
       });
-      body.appendChild(tr);
+      card.appendChild(details);list.appendChild(card);
     });
-    table.appendChild(body);
-    host.appendChild(table);
-  } catch (e) {
-    resultMessage('Could not load results: ' + (e.message || 'Check attempts table and access policies.'), true);
+    host.appendChild(list);
+  } catch(e) {
+    if(request===resultsLoadRequest){resultMessage('Could not load results: '+(e.message||'Check attempts table and access policies.'),true);appendAction(host,'Retry loading results',()=>loadOnlineResults());}
   }
 }
 window.addEventListener('afterprint', () => document.body.classList.remove('print-evaluated'));
@@ -1272,7 +1303,10 @@ function init() {
     $('visitorWrap').hidden = false;
     loadVisitorCount();
     updateSession();
-    sb.auth.onAuthStateChange(() => setTimeout(updateSession, 0));
+    sb.auth.onAuthStateChange((event) => setTimeout(() => {
+      if (event === 'PASSWORD_RECOVERY') beginPasswordRecovery();
+      updateSession();
+    }, 0));
   } catch (e) {
     $('connectStatus').textContent = 'Supabase setup error: ' + e.message;
   }

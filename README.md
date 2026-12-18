@@ -1,6 +1,6 @@
-# RIGHT MARK • Homepage review
+# RIGHT MARK • Frontend refactor
 
-Open this directory in local Codex. Start with HANDOFF.md for the audit, pending work and design constraints. This is an approval checkpoint for the homepage and shared UI. The other screens still follow the production layout.
+Open this directory in local Codex. Start with HANDOFF.md for the audit and design constraints. The approved visual direction now applies across the student, admin, account and institute pages.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open http://127.0.0.1:8000/ in a browser. No package install or build step is needed. Use HTTP so SVG references and fonts load reliably. Site files live in the repository root; QA and reference files remain in their folders.
 
-Both original uploads omit app-config.js. Without it the site opens in a disconnected state. You can explore pages, the subject categories and account modes. Expect a missing config request and, offline, an unavailable Supabase CDN script. No sample scores, demo accounts or replacement keys ship here.
+The original uploads omit app-config.js. The private local config is ignored by Git; without it the site opens in a disconnected state. No sample scores, demo accounts or replacement keys ship here.
 
 To use the real integration, add the existing app-config.js beside index.html. The page expects window.RIGHT_MARK_CONFIG.url and .anonKey and the Supabase v2 browser library. Never put a service-role key in the browser. The configured app records visits on load and real submissions and administrator actions write to the connected project. Use an authorised test session. No deployment has been made.
 

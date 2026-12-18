@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="pages.css">
 </head>
 <body>
-<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<svg class="svgSymbols" aria-hidden="true" width="0" height="0">
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
  <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 8v4l3 1m3-8 2-2"/></symbol>
@@ -107,7 +107,7 @@
     <button data-page="practice" data-subject="Computer Literacy"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 4h20v13H2Zm10 13v4m-6 0h12"/></svg></span>Computer Literacy<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
     <button data-page="practice" data-subject="Current Affairs"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3h15v16q2 4 4 0V8h-4M3 3v16q0 2 2 2h15M7 8h7m-7 4h7m-7 4h4"/></svg></span>Current Affairs<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
    </div>
-   
+
   </section>
   <section class="block resources" aria-labelledby="resourcesTitle">
    <h2 id="resourcesTitle">Study resources</h2>
@@ -162,14 +162,14 @@
   <h2>Online Tests</h2>
   <div class="panel">
   <div id="testsMessage" class="notice">Please log in to view available examinations.</div>
-  <div id="availableExams" style="margin-top:14px"></div></div>
+  <div id="availableExams" class="examList"></div></div>
   <div id="examRunner" class="panel examRunner hidden"></div></section>
   <section id="materials" class="page">
   <h2>Study Materials</h2>
   <div class="panel">
   <div id="materialsMessage" class="notice">Log in to view published study materials.</div>
   <div id="materialsList" class="materialList"></div></div>
-  <div id="materialsAdmin" class="panel hidden" style="margin-top:16px">
+  <div id="materialsAdmin" class="panel hidden sectionPanel">
   <div class="head">Administrator — Upload Study Material</div>
   <p class="small">Upload PDF notes and question papers. New files remain unpublished until you publish them.</p>
   <label class="label" for="materialTitle">Title</label>
@@ -190,7 +190,7 @@
   <input id="materialFile" class="field" type="file" accept="application/pdf,.pdf">
   <button id="materialUploadButton" class="primary" onclick="uploadStudyMaterial()">Upload PDF</button>
   <div id="materialAdminMessage" role="status" class="status">Administrator access only.</div>
-  <div class="head" style="margin-top:18px">Manage uploaded materials</div>
+  <div class="head sectionHead">Manage uploaded materials</div>
   <button class="outline" onclick="loadStudyMaterials()">Refresh list</button>
   <div id="materialsManageList" class="manageList"></div> </div></section>
   <section id="results" class="page">
@@ -204,9 +204,9 @@
   <div id="dashMessage" class="notice">Please log in to view your dashboard.</div>
   <div id="profileDetails" class="profileDetails hidden">
   <div class="profileIntro"><div class="eyebrow">Your learning space</div><div class="head">Account information</div><p><b>Name</b><span id="profileName">Not added</span></p><p><b>Email</b><span id="profileEmail">—</span></p><p><b>Account type</b><span id="profileRole">Student</span></p></div>
-  <div id="dashboardStats" class="dashboardStats" aria-label="Exam summary"><div class="stat"><span class="statValue" id="attemptCount">—</span><span class="statLabel">Exam attempts</span></div><div class="stat"><span class="statValue" id="bestPercentage">—</span><span class="statLabel">Best percentage</span></div><div class="stat"><span class="statValue" id="latestAttempt">—</span><span class="statLabel">Latest result</span></div></div>
+  <div id="dashboardStats" class="dashboardStats" aria-label="Exam summary"><div class="stat"><span class="statValue" id="attemptCount">—</span><span class="statLabel">Exam attempts</span></div><div class="stat"><span class="statValue" id="bestPercentage">—</span><span class="statLabel">Best percentage</span></div><div class="stat"><span class="statValue" id="latestAttempt">—</span><span class="statLabel">Latest result</span></div></div><p id="dashboardNoAttempts" class="small" hidden>No saved exam attempts yet. Your summaries will appear after your first submitted test.</p>
   <div class="dashboardActions"><button class="primary" data-page="practice">Practise questions</button><button class="outline" data-page="results">View exam history</button></div></div> </div>
-  <div id="adminPanel" class="panel hidden" style="margin-top:16px">
+  <div id="adminPanel" class="panel hidden sectionPanel">
   <div class="head">Administrator — Examination Management</div>
   <p class="small">Create examinations, add MCQs and private answer keys, and publish checked examinations for students.</p>
   <div class="head">1. Create examination</div>
@@ -226,10 +226,10 @@
   <input id="newExamDuration" class="field" type="number" min="1" max="300" value="30">
   <button class="primary" onclick="adminCreateExam()">Create draft examination</button>
   <div id="adminExamMessage" role="status" class="status">Administrator access only.</div>
-  <div class="head" style="margin-top:18px">2. Select examination</div>
+  <div class="head sectionHead">2. Select examination</div>
   <select id="adminExamSelect" aria-label="Select examination" class="field" onchange="adminLoadSelectedExam()"><option value="">Loading examinations…</option></select>
   <div id="adminSelectedExamInfo" class="small">Select an examination to manage questions.</div>
-  <div class="head" style="margin-top:18px">3. Add MCQ and answer key</div>
+  <div class="head sectionHead">3. Add MCQ and answer key</div>
   <label class="label" for="adminQuestionText">Question</label>
   <textarea id="adminQuestionText" class="field" rows="3" placeholder="Enter question"></textarea>
   <label class="label" for="adminOptionA">Option A</label>
@@ -248,16 +248,16 @@
   <textarea id="adminExplanation" class="field" rows="3" placeholder="Explain the correct answer"></textarea>
   <button class="primary" onclick="adminAddQuestion()">Save question and answer key</button>
   <div id="adminQuestionMessage" role="status" class="status">Choose a draft examination first.</div>
-  <div class="head" style="margin-top:18px">4. Publish examination</div>
+  <div class="head sectionHead">4. Publish examination</div>
   <p class="small">Publish only after checking every question and answer.</p>
   <button class="gold" onclick="adminSetPublished(true)">Publish selected examination</button>
   <button class="outline" onclick="adminSetPublished(false)">Unpublish</button>
   <button class="outline" onclick="adminRefreshExams()">Refresh list</button>
   <div id="adminPublishMessage" role="status" class="status">New examinations remain unpublished drafts.</div> </div>  </section>
   <section id="gratitude" class="page" >
-  <div style="max-width:900px;margin:auto;">
-  <h2 style="text-align:center;">ACKNOWLEDGEMENT</h2>
-  <h3 style="text-align:center;color:var(--blue);">GRATITUDE IS AN ATTITUDE OF THE HEART!</h3>
+  <div class="infoPage">
+  <h2>ACKNOWLEDGEMENT</h2>
+  <h3 class="infoLead">GRATITUDE IS AN ATTITUDE OF THE HEART!</h3>
   <p>We sincerely express our gratitude to the following individuals for their valuable support, guidance and encouragement in establishing RIGHT MARK.</p>
   <h3>OUR SPECIAL THANKS TO</h3>
   <ol>
@@ -274,11 +274,11 @@
   <h3>INITIATIVE LEADERSHIP</h3>
   <p><b>Founder: ANILKUMAR GP</b></p>
   <p>RIGHT MARK is an educational initiative built on the belief that <b>KNOWLEDGE MATTERS MORE THAN MARKS.</b></p>
-  <h3 style="text-align:center;">RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</h3>   </div> </section>
+  <h3 class="infoMotto">RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</h3>   </div> </section>
   <section id="about" class="page" >
-  <div style="max-width:900px;margin:auto;">
-  <h2 style="text-align:center;">ABOUT US – RIGHT MARK</h2>
-  <h3 style="text-align:center;color:var(--blue);">An Institute for Competitive Examination</h3>
+  <div class="infoPage">
+  <h2>ABOUT US – RIGHT MARK</h2>
+  <h3 class="infoLead">An Institute for Competitive Examination</h3>
   <p>RIGHT MARK is an educational initiative dedicated to promoting quality learning, conceptual understanding and systematic examination preparation among students.</p>
   <p>It provides a digital learning platform where students can practise multiple-choice questions, attend online tests, access study materials and assess their academic progress.</p>
   <p>RIGHT MARK aims to make learning more meaningful, accessible and student-centred through the effective use of technology.</p>
@@ -300,13 +300,13 @@
   <p>Contributing to the conceptualisation and development of RIGHT MARK with a commitment to meaningful education and student learning.</p>
   <h3 >OUR COMMITMENT</h3>
   <p>We are committed to helping students learn with understanding, practise with confidence, develop critical-thinking skills and become independent learners.</p>
-  <h3 style="text-align:center;">RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</h3>
-  <p style="text-align:center;"><b>Contact:</b> rightmarkexam@gmail.com</p>
-  <p style="text-align:center;"><b>Website:</b> www.rightmarkexam.in</p>   </div> </section>
+  <h3 class="infoMotto">RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</h3>
+  <p class="infoCentered"><b>Contact:</b> rightmarkexam@gmail.com</p>
+  <p class="infoCentered"><b>Website:</b> www.rightmarkexam.in</p>   </div> </section>
   <section id="vision" class="page" >
-  <div style="max-width:900px;margin:auto;">
-  <h2 style="text-align:center;">VISION & MISSION</h2>
-  <h3 style="text-align:center;color:var(--blue);">OUR VISION</h3>
+  <div class="infoPage">
+  <h2>VISION & MISSION</h2>
+  <h3 class="infoLead">OUR VISION</h3>
   <p>To create a knowledgeable, confident and intellectually capable generation of students who value education beyond examination marks. We envision an educational environment where every student develops conceptual clarity, independent learning habits, critical thinking and the ability to apply knowledge in practical life.</p>
   <h3 >OUR MISSION</h3>
   <p>To make quality learning resources and systematic assessment accessible to every student.</p>
@@ -320,12 +320,12 @@
   <li>Identify students' strengths and weaknesses.</li>
   <li>Prepare students for academic and competitive examinations.</li> </ul>
   <h3 >OUR EDUCATIONAL PHILOSOPHY</h3>
-  <p style="text-align:center;font-weight:bold;">RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</p>
-  <p style="text-align:center;">Learn with Understanding. Practise with Confidence. Succeed with Knowledge.</p>
+  <p class="infoCentered"><b>RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</b></p>
+  <p class="infoCentered">Learn with Understanding. Practise with Confidence. Succeed with Knowledge.</p>
   <h3 >A MESSAGE TO STUDENTS</h3>
   <p>Do not study only to score marks. Study to gain knowledge. Do not simply memorise answers. Understand the concepts. Do not stop learning after examinations. Apply what you learn throughout your life.</p>
-  <h3 style="text-align:center;color:var(--blue);">OUR MOTTO</h3>
-  <p style="text-align:center;font-weight:bold;">RIGHT MARK – Where Learning Matters More Than Marks</p>  </div> </section> 
+  <h3 class="infoLead">OUR MOTTO</h3>
+  <p class="infoCentered"><b>RIGHT MARK – Where Learning Matters More Than Marks</b></p>  </div> </section>
 </main>
 <footer class="wrap">
  <div><strong>RIGHT MARK</strong> <span>An Institute for Competitive Examination</span></div>

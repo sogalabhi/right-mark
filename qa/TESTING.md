@@ -1,5 +1,19 @@
 # Homepage checkpoint • 18 December 2026
 
+## Frontend refactor checkpoint • 18 December 2026
+
+Implemented the approved redesign across authentication, student dashboard, practice, online tests, results, materials, admin, and institute information pages. Existing table, bucket, RPC, auth, and role contracts were preserved in the source review.
+
+Executed after the refactor:
+
+- `node --check app.js` and `node --check navigation.js` passed.
+- `python3 qa/contrast.py` passed all 34 configured contrast checks.
+- Static HTML parsing found no duplicate IDs or label targets without matching IDs.
+- Local HTTP returned 200 for `/` and the ignored `/app-config.js`.
+- Source review confirms `app-config.js` remains excluded by `.gitignore`.
+
+The environment has no local Chromium or Playwright installation, so the updated secondary-page layouts and interactions have not been visually exercised in a browser. The six-width measurements below cover the earlier signed-out homepage only. Do not treat them as full-page regression results. Live authentication was observed by the owner in the supplied dashboard screenshot; no automated writes, exam submissions, storage mutations, or admin actions were performed.
+
 ## Chrome layout results
 
 The measurements used same-origin frames at the indicated CSS widths after the local fonts loaded. The final captures show the top of the page. They are genuine Chrome screenshots. All measurements are for the signed-out homepage.
