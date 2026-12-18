@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 420" fill="none" stroke="#101d42" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5">
+ <defs>
+  <path id="glint" d="M0-22Q2-2 17 0Q2 2 0 22Q-3 2-17 0Q-3-2 0-22Z"/>
+  <path id="star" d="M252 102 287 36Q299 12 315 34L357 98 426 105Q454 108 437 130L392 187 410 252Q416 278 390 270L315 239 251 277Q226 291 229 261L237 191 181 142Q160 122 190 116Z"/>
+ </defs>
+ <!-- Pen marks and speed lines -->
+ <g stroke="white" stroke-width="3.2">
+  <path stroke-dasharray="7 10" d="M5 218C84 203 106 125 65 138C20 152 95 207 125 104"/>
+  <g transform="translate(74 81) rotate(-21)" stroke-width="3.4">
+   <path d="M0 0 98-13 42 50 33 23Z"/><path d="m33 23 65-36-74 26-7 26 16-16"/>
+  </g>
+  <path d="M45 309l85-25m-58 6 46-14m-16 99 64-19m-119 37 31-9M464 173l42-12m-20 25 40-12"/>
+  <use href="#glint" transform="translate(522 248) scale(.88)"/>
+  <use href="#glint" transform="translate(210 35) scale(.59)"/>
+  <path d="M373 59l10-24m3 31 22-16m-12 29 19-4M138 229l-19-6m17 20-31 2"/>
+ </g>
+ <g stroke="none" fill="#ffdc4c">
+  <use href="#glint" transform="translate(76 249) rotate(9) scale(.89)"/>
+  <use href="#glint" transform="translate(530 57) rotate(12) scale(1.12)"/>
+  <use href="#glint" transform="translate(367 369) scale(.78)"/>
+  <use href="#glint" transform="translate(548 305) scale(.48)"/>
+  <circle cx="174" cy="195" r="4"/><circle cx="435" cy="30" r="4"/><circle cx="568" cy="133" r="5"/>
+ </g>
+ <g stroke="#fff" stroke-width="3">
+  <circle cx="36" cy="99" r="4"/><circle cx="190" cy="373" r="5"/><circle cx="466" cy="391" r="4"/>
+  <path d="m498 342 6 15m-10-5 15-6M246 65l-14 6m4-10 6 14"/>
+ </g>
+ <!-- Far leg -->
+ <path stroke-width="19" d="M286 245Q313 329 236 343"/>
+ <g transform="translate(233 345) rotate(25)">
+  <path fill="white" d="M18-18 2-15Q-9-18-10-6L-7 9Q-5 21 6 16L24 10Z"/>
+  <path fill="#639aff" d="M4-12 11-14 20 12 12 14Z" stroke-width="2.5"/>
+  <path fill="#ff735d" d="M3 17Q-4 31-49 39L-58-34Q-49-46-30-38Q-16-35-15-12L-5-16Q7-20 5-9Z"/>
+  <path fill="white" d="M-55-38Q-24-49-16-16L-50-8Z"/>
+  <path fill="#ffcd38" d="M-37 20Q-27 4-14 4L-12 13Z" stroke-width="3"/>
+  <path d="m-23-10 11-4m-10 13 11-4" stroke="white" stroke-width="4"/>
+  <path fill="white" d="M-49-38Q-58-40-61-30Q-65 2-51 34Q-46 46-35 40L-42 10Z"/>
+ </g>
+ <!-- Right arm and glove -->
+ <path stroke-width="17" d="M379 174Q434 199 455 136"/>
+ <g transform="translate(451 141) rotate(24)">
+  <path fill="white" d="M-20-9C-37-15-43-32-37-41Q-34-48-25-47L-38-71C-46-89-26-96-18-79L-3-53 0-90C2-109 23-104 21-87L17-45C34-43 34-27 23-13L12-4Z"/>
+  <path d="M17-45C-4-52-9-36 10-33Q-1-28 5-19M-25-47Q-5-49-7-37T-24-31M-18-30Q-10-26-11-18" stroke-width="3.6"/>
+  <rect x="-23" y="-12" width="40" height="16" rx="8" fill="white"/>
+ </g>
+ <!-- Headphones, star and expression -->
+ <g transform="rotate(-10 300 160)">
+  <path d="M188 164C175-1 412-20 416 152" stroke-width="22"/>
+  <path d="M188 164C175-1 412-20 416 152" stroke="#86bdff" stroke-width="13"/>
+  <rect x="386" y="120" width="49" height="78" rx="23" fill="#6697ff"/>
+  <use href="#star" fill="#ff9c24"/>
+  <path fill="#ffdb39" stroke="none" d="M252 104 289 37Q299 16 313 35L356 100 425 107Q439 109 440 114L378 182 399 249Q404 263 388 257L313 222 243 265Q229 270 232 255L240 191 182 140Q165 124 191 118Z"/>
+  <use href="#star"/>
+  <path d="m276 84 21-40m-29 55 2-5" stroke="#fff598" stroke-width="7"/>
+  <g fill="#101d42" stroke="none">
+   <ellipse cx="289" cy="143" rx="11" ry="24"/><ellipse cx="354" cy="141" rx="11" ry="24"/>
+   <circle cx="292" cy="133" r="4.5" fill="white"/><circle cx="357" cy="131" r="4.5" fill="white"/>
+   <ellipse fill="#ff8d58" cx="264" cy="171" rx="16" ry="8"/><ellipse fill="#ff8d58" cx="379" cy="166" rx="14" ry="8"/>
+  </g>
+  <path d="M279 110q8-10 19-5m45-1q9-8 19 1" stroke-width="5"/>
+  <path fill="#101d42" d="M296 173Q321 183 348 171C346 205 315 222 296 173Z"/>
+  <path fill="#ff7567" d="M308 195Q319 181 338 194Q323 211 308 195" stroke-width="3"/>
+  <path d="M291 177q1-6 8-8m45-2q7 1 9 7" stroke-width="3.5"/>
+  <rect x="179" y="123" width="64" height="83" rx="30" fill="#112253"/>
+  <rect x="172" y="122" width="55" height="81" rx="27" fill="#4075fd"/>
+  <rect x="174" y="131" width="38" height="61" rx="19" fill="#8dccff" stroke-width="3.5"/>
+  <path fill="#fff" stroke="none" d="m196 139-17 24h10l-2 16 16-24h-10Z"/>
+ </g>
+ <!-- The pencil -->
+ <g transform="translate(312 272) rotate(-16)">
+  <rect x="-225" y="-30" width="101" height="60" rx="16" fill="#ff7883"/>
+  <path stroke="#ffb5b2" stroke-width="7" d="M-211-16h32"/>
+  <path d="M-223 15h59v12h-47q-10 0-12-12" fill="#f45268" stroke="none"/>
+  <path fill="#ffdc46" d="M-166-30H182V30H-166Z"/>
+  <path fill="#ff8f32" stroke="none" d="M-165 11H182V27H-165Z"/>
+  <path fill="#fff490" stroke="none" d="M-165-27H182V-14H-165Z"/>
+  <path d="M-170-12H178M-170 11H178" stroke-width="3.4"/>
+  <path fill="#ffe4bb" d="M172-30 258 0 172 30Q156 24 172 11Q156 1 172-12Q156-22 172-30Z"/>
+  <path fill="#101d42" d="M225-11Q217-1 225 11L258 0Z"/>
+  <rect x="-180" y="-31" width="39" height="62" rx="4" fill="#d4e6ff"/>
+  <path d="M-171-28v56m20-56v56" stroke-width="3"/>
+  <path d="M-112 0h24m10 0h5" stroke="white" stroke-width="5"/>
+ </g>
+ <!-- Near arm -->
+ <path d="M217 204Q152 245 205 285" stroke-width="18"/>
+ <g transform="translate(198 277) rotate(-28)">
+  <rect x="-16" y="-10" width="37" height="17" rx="8" fill="white"/>
+  <path fill="white" d="M-11 7Q-24 23-15 35Q-11 43-3 40Q4 49 13 44Q23 47 29 40Q43 39 39 26Q35 16 29 15Q49 17 45 6Q42-6 16 5Z"/>
+  <path d="M-3 40q-4-6-3-13m19 17q-5-7-4-17m20 13q-4-8-6-16" stroke-width="3.5"/>
+ </g>
+ <!-- Front sneaker -->
+ <path stroke-width="20" d="M304 264Q338 349 405 308"/>
+ <g transform="translate(408 308) rotate(-25)">
+  <path fill="white" d="M-20-14h37v32h-37q-7-16 0-32"/>
+  <path d="M-10-12v28" stroke="#4778fe" stroke-width="5"/>
+  <path fill="#ff745b" d="M12-15 24-42Q33-63 54-56Q67-52 68-41L66 33Q27 28 6 16Q1 7 4-9Q4-15 12-15Z"/>
+  <path fill="white" d="M21-32Q28-64 55-56L65-50 57-23Q36-34 21-32Z"/>
+  <path fill="#ffdb4c" d="m14 7 21-10 11 17Z" stroke-width="3"/>
+  <path d="m18-24 12 5m-16 5 12 5" stroke-width="5" stroke="white"/>
+  <path fill="white" d="M53-53Q62-65 72-53Q83-23 70 30Q66 42 49 34Q58 0 53-53Z"/>
+  <path d="m68-35 1 12m-3 28-2 14" stroke-width="3"/>
+ </g>
+</svg>

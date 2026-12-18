@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fcfbf7">
+  <title>RIGHT MARK | School &amp; competitive exam prep</title>
+  <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Manrope_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="system.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+ <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 8v4l3 1m3-8 2-2"/></symbol>
+ <symbol id="bolt" viewBox="0 0 24 24"><path fill="none" d="M14 1 3 14h8l-1 9 11-14h-8z"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></symbol>
+</svg>
+<a href="#main" class="skip">Skip to content</a>
+<header>
+ <div class="wrap top">
+  <button class="brand" data-page="home" aria-label="Right Mark home"><img src="assets/brand.svg" width="44" height="41" alt=""><span>RIGHT<span>MARK</span></span></button>
+  <nav class="desktop" aria-label="Main">
+   <button data-page="home" aria-current="page">Home</button>
+   <button data-page="practice">Practice</button>
+   <button data-page="tests">Online tests</button>
+   <button data-page="materials">Study materials</button>
+   <button data-page="results">Results</button>
+   <div class="more">
+    <button id="moreToggle" aria-expanded="false" aria-controls="moreLinks">More <svg class="icon"><use href="#chevron"/></svg></button>
+    <div id="moreLinks" hidden>
+     <button data-page="dashboard">Dashboard</button>
+     <button data-page="account">Student account</button>
+     <button data-page="about">About us</button>
+     <button data-page="vision">Vision &amp; mission</button>
+     <button data-page="gratitude">Acknowledgement</button>
+    </div>
+   </div>
+  </nav>
+  <div id="signedOut">
+   <button data-page="account" data-mode="signin">Log in</button>
+   <button class="primary" data-page="account" data-mode="signup">Sign up <svg class="icon diagonal"><use href="#arrow"/></svg></button>
+  </div>
+  <div id="signedIn" class="hidden">
+   <button data-page="dashboard" class="primary">Dashboard</button>
+   <button onclick="signOut()">Sign out</button>
+  </div>
+  <button id="menuToggle" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false"><span></span></button>
+ </div>
+</header>
+<dialog id="drawer" aria-label="Navigation">
+ <div class="drawerTop"><strong>Menu</strong><button id="closeDrawer" aria-label="Close navigation" autofocus><span></span></button></div>
+ <nav aria-label="Mobile"></nav>
+ <div id="drawerAccount"></div>
+</dialog>
+<main class="wrap" id="main" tabindex="-1">
+ <section id="home" class="page active">
+  <div class="hero">
+   <div class="intro">
+    <h1>Make every<br><span>mark count.<svg viewBox="0 0 390 20" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M2 16Q150 -9 382 9Q397 12 381 14Q168 4 6 20Q-2 20 2 16"/></svg></span></h1>
+    <p>Practise chapter by chapter and take timed tests for school and competitive exams.</p>
+   </div>
+   <img src="assets/orbit.svg" class="mascot" width="610" height="420" alt="" fetchpriority="high">
+   <div class="heroActions">
+    <button data-page="practice" class="gold">Start practising <svg class="icon"><use href="#arrow"/></svg></button>
+    <button data-page="tests" class="outline"><svg class="icon"><use href="#clock"/></svg>Take a test</button>
+   </div>
+  </div>
+  <section class="block" aria-labelledby="quickTitle">
+   <h2 id="quickTitle"><svg class="icon"><use href="#bolt"/></svg>Quick start</h2>
+   <div class="tools">
+    <button data-page="practice"><svg class="icon toolIcon" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/tools.svg#practice"/></svg><strong>Practice MCQs</strong><small>Chapter by chapter</small><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="tests"><svg class="icon toolIcon" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/tools.svg#tests"/></svg><strong>Online tests</strong><small>Timed mock exams</small><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="materials"><svg class="icon toolIcon" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/tools.svg#materials"/></svg><strong>Study materials</strong><small>Notes and PDFs</small><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="results"><svg class="icon toolIcon" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/tools.svg#results"/></svg><strong>My results</strong><small>Scores and history</small><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+   </div>
+  </section>
+  <section class="block subjects" aria-labelledby="subjectTitle">
+   <div class="sectionHead">
+    <h2 id="subjectTitle"><svg class="icon"><use href="#book"/></svg>Practise by subject</h2>
+    <div class="switch" role="group" aria-label="Exam type">
+     <button aria-pressed="true" aria-controls="school">Classes 6–12</button>
+     <button aria-pressed="false" aria-controls="competitive">Competitive exams</button>
+    </div>
+   </div>
+   <div id="school" class="subjectList">
+    <button data-page="practice" data-subject="Science"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10"/></svg></span>Science<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Mathematics"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h7M6.5 3v6M14 6h7M4 14l5 5m0-5-5 5M14 15h7m-7 4h7"/></svg></span>Mathematics<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Social Science"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20"/></svg></span>Social Science<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="English"><span aria-hidden="true">Aa</span>English<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Kannada"><span aria-hidden="true">ಕ</span>Kannada<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Hindi"><span aria-hidden="true">अ</span>Hindi<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+   </div>
+   <div id="competitive" class="subjectList" hidden>
+    <button data-page="practice" data-subject="History"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 8 12 2l10 6H2Zm1 13h18M6 11v7m6-7v7m6-7v7"/></svg></span>History<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Indian Economy"><span aria-hidden="true">₹</span>Indian Economy<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Indian Polity"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 8 12 2l10 6H2Zm1 13h18M6 11v7m6-7v7m6-7v7"/></svg></span>Indian Polity<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Geography"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20"/></svg></span>Geography<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Sociology"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21q0-6 7-6t7 6m1-16q6 4 0 7m1 3q4 1 4 6"/></svg></span>Sociology<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Science and Technology"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10"/></svg></span>Science and Technology<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Aptitude"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h7M6.5 3v6M14 6h7M4 14l5 5m0-5-5 5M14 15h7m-7 4h7"/></svg></span>Aptitude<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="General English"><span aria-hidden="true">Aa</span>General English<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="General Kannada"><span aria-hidden="true">ಕ</span>General Kannada<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Computer Literacy"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 4h20v13H2Zm10 13v4m-6 0h12"/></svg></span>Computer Literacy<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+    <button data-page="practice" data-subject="Current Affairs"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M3 3h15v16q2 4 4 0V8h-4M3 3v16q0 2 2 2h15M7 8h7m-7 4h7m-7 4h4"/></svg></span>Current Affairs<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+   </div>
+   
+  </section>
+  <section class="block resources" aria-labelledby="resourcesTitle">
+   <h2 id="resourcesTitle">Study resources</h2>
+   <div>
+    <button data-page="practice">SSLC Social Science MCQs 2026–27</button>
+    <button data-page="practice">Indian Polity question bank</button>
+    <button data-page="tests">Model question papers 2026–27</button>
+    <button data-page="materials">Revision notes and PDFs</button>
+   </div>
+  </section>
+ </section>
+
+  <section id="account" class="page">
+  <h2>Student Account</h2>
+  <div class="panel" style="max-width:520px;margin:auto">
+  <div class="head">Secure Student Login / Registration</div>
+  <label class="label" for="mode">Choose action</label>
+  <select id="mode" class="field" onchange="toggleMode()"><option value="signin">Login</option><option value="signup">Register new account</option></select>
+  <div id="nameWrap" class="hidden">
+  <label class="label" for="fullName">Full name</label>
+  <input id="fullName" class="field" autocomplete="name" placeholder="Enter your full name"></div>
+  <div id="mobileWrap" class="hidden">
+  <label class="label" for="mobileNumber">Mobile Number</label>
+  <input id="mobileNumber" class="field" type="tel" maxlength="10" inputmode="numeric" placeholder="Enter 10-digit mobile number"> </div>
+  <div id="addressWrap" class="hidden">
+  <label class="label" for="schoolAddress">School / College Address</label>
+  <textarea id="schoolAddress" class="field" rows="2" placeholder="Enter school / college address"></textarea> </div>
+  <div id="courseWrap" class="hidden">
+  <label class="label" for="classCourse">Class / Course</label>
+  <input id="classCourse" class="field" type="text" placeholder="e.g. 10th Standard, B.A., M.A."> </div>
+  <label class="label" for="email">Email address</label>
+  <input id="email" class="field" type="email" autocomplete="email" placeholder="Enter your email">
+  <label class="label" for="password">Password</label>
+  <input id="password" class="field" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+  <div id="confirmWrap" class="hidden">
+  <label class="label" for="confirm">Confirm password</label>
+  <input id="confirm" autocomplete="new-password" class="field" type="password" placeholder="Re-enter password"></div>
+  <button id="authButton" class="primary" style="width:100%" onclick="authenticate()">Login</button>
+  <button class="outline" style="width:100%;margin-top:9px" onclick="resetPassword()">Forgot password?</button>
+  <div id="accountMessage" role="status" class="status">Enter your account details.</div></div></section>
+  <section id="practice" class="page">
+  <h2>Practice MCQs</h2>
+  <div class="panel">
+  <p class="small">Choose a published chapter-wise question bank.</p>
+  <label class="label" for="practiceExamSelect">Select subject / chapter</label>
+  <select id="practiceExamSelect" class="field"><option value="">Log in to view question banks</option></select>
+  <div id="practiceMessage" role="status" class="status">Sign in to load available question banks.</div>
+  <div id="practiceQuestionHost" style="margin-top:14px"></div> </div></section>
+  <section id="tests" class="page">
+  <h2>Online Tests</h2>
+  <div class="panel">
+  <div id="testsMessage" class="notice">Please log in to view available examinations.</div>
+  <div id="availableExams" style="margin-top:14px"></div></div>
+  <div id="examRunner" class="panel hidden" style="margin-top:16px"></div></section>
+  <section id="materials" class="page">
+  <h2>Study Materials</h2>
+  <div class="panel">
+  <div id="materialsMessage" class="notice">Log in to view published study materials.</div>
+  <div id="materialsList" style="margin-top:14px"></div></div>
+  <div id="materialsAdmin" class="panel hidden" style="margin-top:16px">
+  <div class="head">Administrator — Upload Study Material</div>
+  <p class="small">Upload PDF notes and question papers. New files remain unpublished until you publish them.</p>
+  <label class="label" for="materialTitle">Title</label>
+  <input id="materialTitle" class="field" maxlength="160" placeholder="e.g. Indian Constitution — Chapter Notes">
+  <label class="label" for="materialDescription">Description</label>
+  <textarea id="materialDescription" class="field" rows="2" maxlength="1000" placeholder="Brief description"></textarea>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+  <div>
+  <label class="label" for="materialClass">Class</label>
+  <select id="materialClass" class="field"><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>Competitive Exams</option></select></div>
+  <div>
+  <label class="label" for="materialSubject">Subject</label>
+  <select id="materialSubject" class="field"><option>Social Science</option><option>History</option><option>Geography</option><option>Political Science</option><option>Economics</option><option>Indian Polity</option><option>General Knowledge</option><option>Other</option></select></div>
+  <div>
+  <label class="label" for="materialChapter">Chapter / Topic</label>
+  <input id="materialChapter" class="field" maxlength="160" placeholder="Chapter or topic"></div> </div>
+  <label class="label" for="materialFile">Select PDF (maximum 20 MB)</label>
+  <input id="materialFile" class="field" type="file" accept="application/pdf,.pdf">
+  <button id="materialUploadButton" class="primary" onclick="uploadStudyMaterial()">Upload PDF</button>
+  <div id="materialAdminMessage" role="status" class="status">Administrator access only.</div>
+  <div class="head" style="margin-top:18px">Manage uploaded materials</div>
+  <button class="outline" onclick="loadStudyMaterials()">Refresh list</button>
+  <div id="materialsManageList" style="margin-top:12px"></div> </div></section>
+  <section id="results" class="page">
+  <h2>My Results</h2>
+  <div class="panel">
+  <div id="resultsMessage" class="notice">Please log in to view your examination results.</div>
+  <div id="resultsContent" style="margin-top:14px;overflow-x:auto"></div></div></section>
+  <section id="dashboard" class="page">
+  <h2>My Dashboard</h2>
+  <div class="panel">
+  <div id="dashMessage" class="notice">Please log in to view your dashboard.</div>
+  <div id="profileDetails" class="hidden" style="margin-top:14px">
+  <div class="head">Account Information</div>
+  <p><b>Name:</b> <span id="profileName">Not added</span></p>
+  <p><b>Email:</b> <span id="profileEmail">—</span></p>
+  <p><b>Account type:</b> <span id="profileRole">Student</span></p>
+  <p class="small">Open My results to review your exam history.</p>   </div> </div>
+  <div id="adminPanel" class="panel hidden" style="margin-top:16px">
+  <div class="head">Administrator — Examination Management</div>
+  <p class="small">Create examinations, add MCQs and private answer keys, and publish checked examinations for students.</p>
+  <div class="head">1. Create examination</div>
+  <label class="label" for="newExamEducationLevel">Education Level</label>
+  <select id="newExamEducationLevel" class="field"> <option value="school">School Education (6th–12th)</option> <option value="competitive">Competitive Examination</option> </select>
+  <label class="label" for="newExamClassLevel">Class / Course</label>
+  <input id="newExamClassLevel" class="field" placeholder="e.g. Class 10 or Competitive Exams">
+  <label class="label" for="newExamSubject">Subject</label>
+  <input id="newExamSubject" class="field" placeholder="e.g. Social Science">
+  <label class="label" for="newExamChapter">Chapter / Topic</label>
+  <input id="newExamChapter" class="field" placeholder="e.g. Chapter 4 – Opposition to British Rule">
+  <label class="label" for="newExamTitle">Examination title</label>
+  <input id="newExamTitle" class="field" placeholder="e.g. SSLC Social Science — Chapter 1">
+  <label class="label" for="newExamDescription">Description</label>
+  <textarea id="newExamDescription" class="field" rows="2" placeholder="Instructions or chapter details"></textarea>
+  <label class="label" for="newExamDuration">Duration (minutes)</label>
+  <input id="newExamDuration" class="field" type="number" min="1" max="300" value="30">
+  <button class="primary" onclick="adminCreateExam()">Create draft examination</button>
+  <div id="adminExamMessage" role="status" class="status">Administrator access only.</div>
+  <div class="head" style="margin-top:18px">2. Select examination</div>
+  <select id="adminExamSelect" aria-label="Select examination" class="field" onchange="adminLoadSelectedExam()"><option value="">Loading examinations…</option></select>
+  <div id="adminSelectedExamInfo" class="small">Select an examination to manage questions.</div>
+  <div class="head" style="margin-top:18px">3. Add MCQ and answer key</div>
+  <label class="label" for="adminQuestionText">Question</label>
+  <textarea id="adminQuestionText" class="field" rows="3" placeholder="Enter question"></textarea>
+  <label class="label" for="adminOptionA">Option A</label>
+  <input id="adminOptionA" class="field" placeholder="Option A">
+  <label class="label" for="adminOptionB">Option B</label>
+  <input id="adminOptionB" class="field" placeholder="Option B">
+  <label class="label" for="adminOptionC">Option C</label>
+  <input id="adminOptionC" class="field" placeholder="Option C">
+  <label class="label" for="adminOptionD">Option D</label>
+  <input id="adminOptionD" class="field" placeholder="Option D">
+  <label class="label" for="adminCorrectOption">Correct answer</label>
+  <select id="adminCorrectOption" class="field"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+  <label class="label" for="adminMarks">Marks</label>
+  <input id="adminMarks" class="field" type="number" min="1" value="1">
+  <label class="label" for="adminExplanation">Explanation</label>
+  <textarea id="adminExplanation" class="field" rows="3" placeholder="Explain the correct answer"></textarea>
+  <button class="primary" onclick="adminAddQuestion()">Save question and answer key</button>
+  <div id="adminQuestionMessage" role="status" class="status">Choose a draft examination first.</div>
+  <div class="head" style="margin-top:18px">4. Publish examination</div>
+  <p class="small">Publish only after checking every question and answer.</p>
+  <button class="gold" onclick="adminSetPublished(true)">Publish selected examination</button>
+  <button class="outline" onclick="adminSetPublished(false)">Unpublish</button>
+  <button class="outline" onclick="adminRefreshExams()">Refresh list</button>
+  <div id="adminPublishMessage" role="status" class="status">New examinations remain unpublished drafts.</div> </div>  </section>
+  <section id="gratitude" class="page" >
+  <div style="max-width:900px;margin:auto;">
+  <h2 style="text-align:center;">ACKNOWLEDGEMENT</h2>
+  <h3 style="text-align:center;color:var(--blue);">GRATITUDE IS AN ATTITUDE OF THE HEART!</h3>
+  <p>We sincerely express our gratitude to the following individuals for their valuable support, guidance and encouragement in establishing RIGHT MARK.</p>
+  <h3>OUR SPECIAL THANKS TO</h3>
+  <ol>
+  <li><b>Mr. Abhishek Sogal</b> – National Institute of Technology Karnataka (NITK).</li>
+  <li><b>Mr. Vinod</b> – Infosys.</li>
+  <li><b>Mr. Joseph Thambi Bonagiri</b> – United States of America.</li>
+  <li><b>Mr. R. Upendra Shetty</b> – Chairman, UGI, Bengaluru.</li>
+  <li><b>Mr. SUNILKUMAR GP</b> – Educationalist. M.A. Economics, M.A. History, K-SET, M.Ed., PGDELT @ RIE.</li>
+  <li><b>Mr. Krishna Patil</b> – Infosys.</li>
+  <li><b>Mr. Shivashankar N.S.</b> – Auditor, Shivamogga.</li>
+  <li><b>Sri Shivaram Bhandari Sir</b> – English Lecturer. A great teacher and mentor who shaped me into a responsible citizen and continuously inspired me to learn new things. A visionary teacher who always saw tomorrow and believed in the power of education.</li> </ol>
+  <h3>WITH THE DIVINE BLESSINGS</h3>
+  <p>With the divine blessings of <b>Sri Sri Sri Avaddota Arjun Guruji, Mysuru</b>, we are taking this educational initiative forward with dedication and commitment.</p>
+  <h3>INITIATIVE LEADERSHIP</h3>
+  <p><b>Founder: ANILKUMAR GP</b></p>
+  <p>RIGHT MARK is an educational initiative built on the belief that <b>KNOWLEDGE MATTERS MORE THAN MARKS.</b></p>
+  <h3 style="text-align:center;">RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</h3>   </div> </section>
+  <section id="about" class="page" >
+  <div style="max-width:900px;margin:auto;">
+  <h2 style="text-align:center;">ABOUT US – RIGHT MARK</h2>
+  <h3 style="text-align:center;color:var(--blue);">An Institute for Competitive Examination</h3>
+  <p>RIGHT MARK is an educational initiative dedicated to promoting quality learning, conceptual understanding and systematic examination preparation among students.</p>
+  <p>It provides a digital learning platform where students can practise multiple-choice questions, attend online tests, access study materials and assess their academic progress.</p>
+  <p>RIGHT MARK aims to make learning more meaningful, accessible and student-centred through the effective use of technology.</p>
+  <h3 >OUR EDUCATIONAL APPROACH</h3>
+  <p>We believe that education should not be limited to memorising answers or scoring marks in examinations. Students should develop a clear understanding of concepts, read textbooks and reference books thoroughly, think independently, analyse information and apply their knowledge in day-to-day life.</p>
+  <p><b>Marks are just mark on your marks card.</b> True education lies in understanding, knowledge, skills and the ability to apply what we learn.</p>
+  <h3 >WHAT WE OFFER</h3>
+  <ul>
+  <li>Chapter-wise MCQ practice with answers and explanations.</li>
+  <li>Online tests and model examinations.</li>
+  <li>Subject-wise and chapter-wise learning resources.</li>
+  <li>Study materials and question papers.</li>
+  <li>Individual performance assessment.</li>
+  <li>Continuous practice and self-evaluation.</li>
+  <li>Resources for school and competitive examinations.</li>     </ul>
+  <h3 >OUR LEADERSHIP</h3>
+  <p><b>Founder: ANILKUMAR GP</b></p>
+  <p><b>Educationalist: SUNILKUMAR GP</b><br>     M.A. Economics, M.A. History, K-SET, M.Ed., PGDELT @ RIE.</p>
+  <p>Contributing to the conceptualisation and development of RIGHT MARK with a commitment to meaningful education and student learning.</p>
+  <h3 >OUR COMMITMENT</h3>
+  <p>We are committed to helping students learn with understanding, practise with confidence, develop critical-thinking skills and become independent learners.</p>
+  <h3 style="text-align:center;">RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</h3>
+  <p style="text-align:center;"><b>Contact:</b> rightmarkexam@gmail.com</p>
+  <p style="text-align:center;"><b>Website:</b> www.rightmarkexam.in</p>   </div> </section>
+  <section id="vision" class="page" >
+  <div style="max-width:900px;margin:auto;">
+  <h2 style="text-align:center;">VISION & MISSION</h2>
+  <h3 style="text-align:center;color:var(--blue);">OUR VISION</h3>
+  <p>To create a knowledgeable, confident and intellectually capable generation of students who value education beyond examination marks. We envision an educational environment where every student develops conceptual clarity, independent learning habits, critical thinking and the ability to apply knowledge in practical life.</p>
+  <h3 >OUR MISSION</h3>
+  <p>To make quality learning resources and systematic assessment accessible to every student.</p>
+  <h3 >OUR EDUCATIONAL OBJECTIVES</h3>
+  <ul>
+  <li>Encourage conceptual understanding.</li>
+  <li>Promote detailed reading and independent learning.</li>
+  <li>Develop analytical, logical and critical thinking.</li>
+  <li>Connect academic knowledge with real-life situations.</li>
+  <li>Promote regular practice and self-assessment.</li>
+  <li>Identify students' strengths and weaknesses.</li>
+  <li>Prepare students for academic and competitive examinations.</li> </ul>
+  <h3 >OUR EDUCATIONAL PHILOSOPHY</h3>
+  <p style="text-align:center;font-weight:bold;">RIGHT PREPARATION | RIGHT PRACTICE | RIGHT MARK</p>
+  <p style="text-align:center;">Learn with Understanding. Practise with Confidence. Succeed with Knowledge.</p>
+  <h3 >A MESSAGE TO STUDENTS</h3>
+  <p>Do not study only to score marks. Study to gain knowledge. Do not simply memorise answers. Understand the concepts. Do not stop learning after examinations. Apply what you learn throughout your life.</p>
+  <h3 style="text-align:center;color:var(--blue);">OUR MOTTO</h3>
+  <p style="text-align:center;font-weight:bold;">RIGHT MARK – Where Learning Matters More Than Marks</p>  </div> </section> 
+</main>
+<footer class="wrap">
+ <div><strong>RIGHT MARK</strong> <span>An Institute for Competitive Examination</span></div>
+ <nav aria-label="Institute"><button data-page="about">About us</button><button data-page="vision">Vision &amp; mission</button><button data-page="gratitude">Acknowledgement</button><a href="mailto:rightmarkexam@gmail.com">rightmarkexam@gmail.com</a></nav>
+ <div class="meta"><span>© <span id="year"></span> RIGHT MARK. All rights reserved.</span><span id="connectStatus" role="status"></span><span id="visitorWrap" hidden>Total visitors <span id="visitorCount"></span></span></div>
+</footer>
+<script src="navigation.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="app-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

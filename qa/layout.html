@@ -1,0 +1,12 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{border:0;display:block}pre{white-space:pre-wrap}</style><iframe title="Site" src="../dist/"></iframe><pre>Rendering</pre>
+<script>
+const [w,h]=location.search.slice(1).split(',').map(Number),f=document.querySelector('iframe');f.width=w;f.height=h;
+f.onload=async()=>{
+ const d=f.contentDocument;await d.fonts.ready;
+ const measure=()=>({width:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,height:d.body.offsetHeight,
+ small:[...d.querySelectorAll('button')].filter(b=>b.offsetWidth&&(b.offsetHeight<44||b.offsetWidth<44)).map(b=>b.innerText),
+ overflow:[...d.querySelectorAll('button,.intro,.subjectList,.sectionHead')].filter(b=>b.offsetWidth&&b.scrollWidth>b.offsetWidth+1).map(b=>b.innerText),
+ buttonHeights:[...d.querySelectorAll('.heroActions button')].map(b=>b.offsetHeight)});
+ document.querySelector('pre').innerText=JSON.stringify(measure());
+};
+</script>
