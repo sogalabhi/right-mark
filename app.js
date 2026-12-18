@@ -1,6 +1,11 @@
 'use strict';
 
 let sb = null;
+let recoveryMode = false;
+let currentUserId = null;
+let practiceLoadRequest = 0;
+let practiceCheckRequest = 0;
+let pendingPracticeSubject = '';
 function toggleMode() {
   let s = $('mode').value === 'signup';
   ['confirmWrap', 'nameWrap', 'mobileWrap', 'addressWrap', 'courseWrap'].forEach(id => {
@@ -8,6 +13,7 @@ function toggleMode() {
   });
   $('password').autocomplete = s ? 'new-password' : 'current-password';
   $('authButton').textContent = s ? 'Create student account' : 'Login';
+  $('resetPasswordButton').hidden = s || recoveryMode;
 }
 function say(t, bad = false) {
   $('accountMessage').textContent = t;
@@ -15,6 +21,7 @@ function say(t, bad = false) {
   $('accountMessage').style.color = bad ? 'var(--error)' : 'var(--info)';
 }
 async function authenticate() {
+  if (recoveryMode) return saveRecoveredPassword();
   if (!sb) {
     say('Supabase is not connected.', true);
     return;
@@ -49,6 +56,7 @@ async function authenticate() {
     }
   }
   $('authButton').disabled = true;
+  $('authButton').textContent = signup ? 'Creating account…' : 'Signing in…';
   try {
     if (signup) {
       const r = await sb.auth.signUp({
@@ -81,7 +89,8 @@ async function authenticate() {
         if (error) throw error;
         say('Registration successful. Your profile details are saved.');
         await updateSession();
-        showPage('dashboard');
+    showPage('dashboard');
+    if (pendingPracticeSubject) loadPracticeExams(pendingPracticeSubject);
       } else {
         say('Registration received. Confirm your email, then log in. Your details are stored in your registration metadata.');
       }
@@ -99,6 +108,7 @@ async function authenticate() {
     say(e.message || 'Authentication failed.', true);
   } finally {
     $('authButton').disabled = false;
+    toggleMode();
   }
 }
 async function resetPassword() {
@@ -111,6 +121,9 @@ async function resetPassword() {
     say('Enter your email address first.', true);
     return;
   }
+  const button = $('resetPasswordButton');
+  button.disabled = true;
+  button.textContent = 'Sending link…';
   try {
     let r = await sb.auth.resetPasswordForEmail(email, {
       redirectTo: location.origin
@@ -119,8 +132,59 @@ async function resetPassword() {
     say('If the email is registered, a password reset link will be sent.');
   } catch (e) {
     say(e.message || 'Could not request reset.', true);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Forgot password?';
   }
 }
+function beginPasswordRecovery() {
+  recoveryMode = true;
+  $('mode').value = 'signin';
+  toggleMode();
+  $('newPasswordWrap').classList.remove('hidden');
+  $('authButton').classList.add('hidden');
+  $('resetPasswordButton').classList.add('hidden');
+  $('accountMessage').textContent = 'Choose a new password for your account.';
+  $('newPassword').focus();
+  showPage('account', {mode:'signin'});
+}
+async function saveRecoveredPassword() {
+  const password = $('newPassword').value;
+  if (password.length < 6) return say('Password must contain at least 6 characters.', true);
+  if (password !== $('newPasswordConfirm').value) return say('Passwords do not match.', true);
+  const button = $('saveNewPassword');
+  button.disabled = true;
+  button.textContent = 'Saving…';
+  try {
+    const {error} = await sb.auth.updateUser({password});
+    if (error) throw error;
+    recoveryMode = false;
+    $('newPasswordWrap').classList.add('hidden');
+    $('authButton').classList.remove('hidden');
+    $('newPassword').value = '';
+    $('newPasswordConfirm').value = '';
+    say('Password updated. You can now use your new password.');
+    await updateSession();
+    showPage('dashboard');
+  } catch (e) {
+    say(e.message || 'Could not update your password. Reopen the recovery link and try again.', true);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Save new password';
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  $('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate(); });
+  $('saveNewPassword').addEventListener('click', saveRecoveredPassword);
+  document.querySelectorAll('[data-password]').forEach(button => button.addEventListener('click', () => {
+    const input = $(button.dataset.password);
+    const reveal = input.type === 'password';
+    input.type = reveal ? 'text' : 'password';
+    button.textContent = reveal ? 'Hide' : 'Show';
+    button.setAttribute('aria-pressed', String(reveal));
+    button.setAttribute('aria-label', `${reveal ? 'Hide' : 'Show'} ${input.id === 'confirm' ? 'confirmation password' : input.id === 'newPassword' ? 'new password' : 'password'}`);
+  }));
+});
 let sessionRequest = 0;
 async function updateSession() {
   const request = ++sessionRequest;
@@ -128,6 +192,8 @@ async function updateSession() {
   const r = await sb.auth.getSession();
   if (request !== sessionRequest) return;
   const u = r.data.session?.user;
+  if (currentUserId && currentUserId !== (u?.id || null)) clearStudentRuntime();
+  currentUserId = u?.id || null;
   $('signedOut').classList.toggle('hidden', !!u);
   $('signedIn').classList.toggle('hidden', !u);
   syncAccountLinks();
@@ -139,6 +205,10 @@ async function updateSession() {
     $('materialsList').innerHTML = '';
     $('materialsManageList').innerHTML = '';
     $('dashMessage').textContent = 'Please log in to view your dashboard.';
+    $('resultsSummary').hidden = true;
+    $('resultsSummary').replaceChildren();
+    $('resultsContent').replaceChildren();
+    ['attemptCount','bestPercentage','latestAttempt'].forEach(id => $(id).textContent = '—');
     return;
   }
   $('dashMessage').textContent = 'Loading your account information…';
@@ -159,12 +229,41 @@ async function updateSession() {
       if (isAdmin) adminRefreshExams();
       loadStudyMaterials();
       $('dashMessage').textContent = 'Your account is connected successfully.';
+      loadDashboardSummary(u.id, request);
     } else {
       $('dashMessage').textContent = 'You are logged in, but your profile record has not been created yet.';
     }
   } catch (e) {
     if (request !== sessionRequest) return;
     $('dashMessage').textContent = 'You are logged in. Profile details could not be loaded: ' + (e.message || 'database access error');
+  }
+}
+function clearStudentRuntime() {
+  if (onlineTimer) clearInterval(onlineTimer);
+  onlineTimer = null;
+  activeOnlineExam = null;
+  onlineQuestions = [];
+  onlineSelections = {};
+  onlineSecondsLeft = 0;
+  onlineSubmitting = false;
+  practiceQuestions = [];
+  practiceIndex = 0;
+  practiceLocked = false;
+  if ($('examRunner')) { $('examRunner').replaceChildren(); $('examRunner').classList.add('hidden'); }
+  if ($('practiceQuestionHost')) $('practiceQuestionHost').replaceChildren();
+}
+async function loadDashboardSummary(userId, request) {
+  try {
+    const {data, error} = await sb.from('attempts').select('score,total_marks,percentage,created_at').eq('student_id', userId).order('created_at', {ascending:false});
+    if (request !== sessionRequest || currentUserId !== userId) return;
+    if (error) throw error;
+    const attempts = data || [];
+    $('attemptCount').textContent = String(attempts.length);
+    $('bestPercentage').textContent = attempts.length ? `${Math.max(...attempts.map(a => Number(a.percentage) || 0))}%` : '—';
+    $('latestAttempt').textContent = attempts.length ? `${Number(attempts[0].percentage) || 0}%` : '—';
+    $('latestAttempt').title = attempts.length ? new Date(attempts[0].created_at).toLocaleDateString() : 'No exam attempts yet';
+  } catch {
+    if (request === sessionRequest) ['attemptCount','bestPercentage','latestAttempt'].forEach(id => $(id).textContent = '—');
   }
 }
 async function signOut() {
@@ -174,6 +273,7 @@ async function signOut() {
     $('connectStatus').textContent = r.error.message;
     return;
   }
+  clearStudentRuntime();
   await updateSession();
   $('connectStatus').textContent = 'You have signed out.';
 }
@@ -601,6 +701,10 @@ function practiceMessage(message, bad = false) {
 }
 async function loadPracticeExams(subject = '') {
   if (!sb) return;
+  pendingPracticeSubject = subject || pendingPracticeSubject;
+  if (subject) sessionStorage.setItem('rightMarkPracticeSubject', subject);
+  else subject = pendingPracticeSubject || sessionStorage.getItem('rightMarkPracticeSubject') || '';
+  const request = ++practiceLoadRequest;
   const host = $('practiceQuestionHost');
   host.innerHTML = '';
   const {
@@ -608,6 +712,7 @@ async function loadPracticeExams(subject = '') {
       user
     }
   } = await sb.auth.getUser();
+  if (request !== practiceLoadRequest) return;
   if (!user) {
     $('practiceExamSelect').innerHTML = '<option value="">Login to view question banks</option>';
     practiceMessage('Please log in to practise MCQs.', true);
@@ -619,6 +724,7 @@ async function loadPracticeExams(subject = '') {
       data,
       error
     } = await sb.from('exams').select('id,title,description').eq('published', true).order('title');
+    if (request !== practiceLoadRequest) return;
     if (error) throw error;
     const sel = $('practiceExamSelect');
     sel.innerHTML = '<option value="">Choose a subject / chapter</option>';
@@ -645,12 +751,15 @@ async function loadPracticeExams(subject = '') {
 }
 $('practiceExamSelect').addEventListener('change', () => startPracticeBank($('practiceExamSelect').value));
 async function startPracticeBank(examId) {
+  const request = ++practiceLoadRequest;
+  practiceCheckRequest++;
   const host = $('practiceQuestionHost');
   host.innerHTML = '';
   practiceQuestions = [];
   practiceIndex = 0;
   practiceLocked = false;
   if (!examId) {
+    $('practiceProgress').hidden = true;
     practiceMessage('Choose a chapter to begin.');
     return;
   }
@@ -662,12 +771,15 @@ async function startPracticeBank(examId) {
     } = await sb.from('questions').select('id,question_text,option_a,option_b,option_c,option_d,marks,display_order').eq('exam_id', examId).order('display_order', {
       ascending: true
     });
+    if (request !== practiceLoadRequest) return;
     if (error) throw error;
     if (!data?.length) throw new Error('No questions are available in this question bank.');
     practiceQuestions = data;
+    $('practiceProgress').hidden = false;
     practiceMessage(`${data.length} questions loaded. Select an answer and check it.`);
     renderPracticeQuestion();
   } catch (e) {
+    if (request !== practiceLoadRequest) return;
     practiceMessage(e.message || 'Could not load questions.', true);
   }
 }
@@ -675,6 +787,7 @@ function renderPracticeQuestion() {
   const host = $('practiceQuestionHost');
   host.innerHTML = '';
   if (practiceIndex >= practiceQuestions.length) {
+    $('practiceProgress').querySelector('span').style.width = '100%';
     practiceMessage('You have completed this question bank.');
     host.appendChild(safeText('p', 'notice', `Completed ${practiceQuestions.length} questions.`));
     const restart = document.createElement('button');
@@ -688,9 +801,11 @@ function renderPracticeQuestion() {
     return;
   }
   practiceLocked = false;
+  $('practiceProgress').hidden = false;
+  $('practiceProgress').querySelector('span').style.width = `${practiceIndex / practiceQuestions.length * 100}%`;
   const q = practiceQuestions[practiceIndex];
   const card = document.createElement('div');
-  card.style.cssText = 'border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface)';
+  card.className = 'practiceCard';
   card.appendChild(safeText('div', 'small', `Question ${practiceIndex + 1} of ${practiceQuestions.length} • ${q.marks} mark(s)`));
   const question = safeText('h3', '', q.question_text);
   question.style.lineHeight = '1.45';
@@ -699,12 +814,13 @@ function renderPracticeQuestion() {
   group.id = 'practiceOptions';
   ['A', 'B', 'C', 'D'].forEach((letter, i) => {
     const label = document.createElement('label');
-    label.style.cssText = 'display:block;padding:11px;border:1px solid var(--line);border-radius:8px;margin:8px 0;cursor:pointer';
+    label.className = 'answerOption';
     const radio = document.createElement('input');
     radio.type = 'radio';
     radio.name = 'practiceChoice';
     radio.value = String(i);
-    label.append(radio, document.createTextNode(` ${letter}. ${[q.option_a, q.option_b, q.option_c, q.option_d][i]}`));
+    const text = safeText('span', '', `${letter}. ${[q.option_a, q.option_b, q.option_c, q.option_d][i]}`);
+    label.append(radio, text);
     group.appendChild(label);
   });
   card.appendChild(group);
@@ -712,7 +828,7 @@ function renderPracticeQuestion() {
   feedback.id = 'practiceFeedback';
   card.appendChild(feedback);
   const actions = document.createElement('div');
-  actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
+  actions.className = 'practiceActions';
   const check = document.createElement('button');
   check.className = 'primary';
   check.textContent = 'Check Answer';
@@ -738,6 +854,7 @@ async function checkPracticeAnswer(questionId, button) {
     return;
   }
   button.disabled = true;
+  const request = ++practiceCheckRequest;
   const feedback = $('practiceFeedback');
   feedback.textContent = 'Checking answer…';
   try {
@@ -748,6 +865,7 @@ async function checkPracticeAnswer(questionId, button) {
       p_question_id: questionId,
       p_selected_option: Number(choice.value)
     });
+    if (request !== practiceCheckRequest) return;
     if (error) throw error;
     if (!data) throw new Error('No answer feedback was returned.');
     practiceLocked = true;
@@ -758,6 +876,7 @@ async function checkPracticeAnswer(questionId, button) {
     document.querySelectorAll('input[name="practiceChoice"]').forEach(x => x.disabled = true);
     $('practiceNext').disabled = false;
   } catch (e) {
+    if (request !== practiceCheckRequest) return;
     feedback.textContent = 'Could not check answer: ' + (e.message || 'Please try again.');
     feedback.style.background = 'var(--error-bg)';
     feedback.style.color = 'var(--error)';

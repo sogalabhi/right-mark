@@ -122,8 +122,9 @@
 
   <section id="account" class="page">
   <h2>Student Account</h2>
-  <div class="panel" style="max-width:520px;margin:auto">
+  <div class="panel auth-panel">
   <div class="head">Secure Student Login / Registration</div>
+  <form id="authForm" novalidate>
   <label class="label" for="mode">Choose action</label>
   <select id="mode" class="field" onchange="toggleMode()"><option value="signin">Login</option><option value="signup">Register new account</option></select>
   <div id="nameWrap" class="hidden">
@@ -141,13 +142,14 @@
   <label class="label" for="email">Email address</label>
   <input id="email" class="field" type="email" autocomplete="email" placeholder="Enter your email">
   <label class="label" for="password">Password</label>
-  <input id="password" class="field" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+  <div class="passwordField"><input id="password" class="field" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button type="button" class="passwordToggle" data-password="password" aria-label="Show password" aria-pressed="false">Show</button></div>
   <div id="confirmWrap" class="hidden">
   <label class="label" for="confirm">Confirm password</label>
-  <input id="confirm" autocomplete="new-password" class="field" type="password" placeholder="Re-enter password"></div>
-  <button id="authButton" class="primary" style="width:100%" onclick="authenticate()">Login</button>
-  <button class="outline" style="width:100%;margin-top:9px" onclick="resetPassword()">Forgot password?</button>
-  <div id="accountMessage" role="status" class="status">Enter your account details.</div></div></section>
+  <div class="passwordField"><input id="confirm" autocomplete="new-password" class="field" type="password" placeholder="Re-enter password"><button type="button" class="passwordToggle" data-password="confirm" aria-label="Show confirmation password" aria-pressed="false">Show</button></div></div>
+  <div id="newPasswordWrap" class="hidden"><label class="label" for="newPassword">New password</label><div class="passwordField"><input id="newPassword" class="field" type="password" autocomplete="new-password" minlength="6"><button type="button" class="passwordToggle" data-password="newPassword" aria-label="Show new password" aria-pressed="false">Show</button></div><label class="label" for="newPasswordConfirm">Confirm new password</label><input id="newPasswordConfirm" class="field" type="password" autocomplete="new-password" minlength="6"><button id="saveNewPassword" class="primary" type="button">Save new password</button></div>
+  <button id="authButton" class="primary auth-submit" type="submit">Login</button>
+  <button id="resetPasswordButton" class="outline auth-reset" type="button" onclick="resetPassword()">Forgot password?</button>
+  </form><div id="accountMessage" role="status" aria-live="polite" class="status">Enter your account details.</div></div></section>
   <section id="practice" class="page">
   <h2>Practice MCQs</h2>
   <div class="panel">
@@ -155,18 +157,18 @@
   <label class="label" for="practiceExamSelect">Select subject / chapter</label>
   <select id="practiceExamSelect" class="field"><option value="">Log in to view question banks</option></select>
   <div id="practiceMessage" role="status" class="status">Sign in to load available question banks.</div>
-  <div id="practiceQuestionHost" style="margin-top:14px"></div> </div></section>
+  <div id="practiceProgress" class="progressTrack" hidden><span></span></div><div id="practiceQuestionHost" class="practiceHost"></div> </div></section>
   <section id="tests" class="page">
   <h2>Online Tests</h2>
   <div class="panel">
   <div id="testsMessage" class="notice">Please log in to view available examinations.</div>
   <div id="availableExams" style="margin-top:14px"></div></div>
-  <div id="examRunner" class="panel hidden" style="margin-top:16px"></div></section>
+  <div id="examRunner" class="panel examRunner hidden"></div></section>
   <section id="materials" class="page">
   <h2>Study Materials</h2>
   <div class="panel">
   <div id="materialsMessage" class="notice">Log in to view published study materials.</div>
-  <div id="materialsList" style="margin-top:14px"></div></div>
+  <div id="materialsList" class="materialList"></div></div>
   <div id="materialsAdmin" class="panel hidden" style="margin-top:16px">
   <div class="head">Administrator — Upload Study Material</div>
   <p class="small">Upload PDF notes and question papers. New files remain unpublished until you publish them.</p>
@@ -174,7 +176,7 @@
   <input id="materialTitle" class="field" maxlength="160" placeholder="e.g. Indian Constitution — Chapter Notes">
   <label class="label" for="materialDescription">Description</label>
   <textarea id="materialDescription" class="field" rows="2" maxlength="1000" placeholder="Brief description"></textarea>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+  <div class="adminGrid">
   <div>
   <label class="label" for="materialClass">Class</label>
   <select id="materialClass" class="field"><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>Competitive Exams</option></select></div>
@@ -190,22 +192,20 @@
   <div id="materialAdminMessage" role="status" class="status">Administrator access only.</div>
   <div class="head" style="margin-top:18px">Manage uploaded materials</div>
   <button class="outline" onclick="loadStudyMaterials()">Refresh list</button>
-  <div id="materialsManageList" style="margin-top:12px"></div> </div></section>
+  <div id="materialsManageList" class="manageList"></div> </div></section>
   <section id="results" class="page">
   <h2>My Results</h2>
   <div class="panel">
   <div id="resultsMessage" class="notice">Please log in to view your examination results.</div>
-  <div id="resultsContent" style="margin-top:14px;overflow-x:auto"></div></div></section>
+  <div id="resultsSummary" class="resultSummary" hidden></div><div id="resultsContent" class="resultsContent"></div></div></section>
   <section id="dashboard" class="page">
   <h2>My Dashboard</h2>
   <div class="panel">
   <div id="dashMessage" class="notice">Please log in to view your dashboard.</div>
-  <div id="profileDetails" class="hidden" style="margin-top:14px">
-  <div class="head">Account Information</div>
-  <p><b>Name:</b> <span id="profileName">Not added</span></p>
-  <p><b>Email:</b> <span id="profileEmail">—</span></p>
-  <p><b>Account type:</b> <span id="profileRole">Student</span></p>
-  <p class="small">Open My results to review your exam history.</p>   </div> </div>
+  <div id="profileDetails" class="profileDetails hidden">
+  <div class="profileIntro"><div class="eyebrow">Your learning space</div><div class="head">Account information</div><p><b>Name</b><span id="profileName">Not added</span></p><p><b>Email</b><span id="profileEmail">—</span></p><p><b>Account type</b><span id="profileRole">Student</span></p></div>
+  <div id="dashboardStats" class="dashboardStats" aria-label="Exam summary"><div class="stat"><span class="statValue" id="attemptCount">—</span><span class="statLabel">Exam attempts</span></div><div class="stat"><span class="statValue" id="bestPercentage">—</span><span class="statLabel">Best percentage</span></div><div class="stat"><span class="statValue" id="latestAttempt">—</span><span class="statLabel">Latest result</span></div></div>
+  <div class="dashboardActions"><button class="primary" data-page="practice">Practise questions</button><button class="outline" data-page="results">View exam history</button></div></div> </div>
   <div id="adminPanel" class="panel hidden" style="margin-top:16px">
   <div class="head">Administrator — Examination Management</div>
   <p class="small">Create examinations, add MCQs and private answer keys, and publish checked examinations for students.</p>

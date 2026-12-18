@@ -2,7 +2,7 @@
 
 ## Start here
 
-Work in the extracted right-mark directory. Read README.md and qa/TESTING.md. Run the local server from README.md and compare the homepage with the two screenshots in qa. The working source is in dist and has no build step. Keep the original uploads in reference unchanged.
+Work in the extracted right-mark directory. Read README.md and qa/TESTING.md. Run the local server from README.md and compare the homepage with the two screenshots in qa. The working source is in the repository root and has no build step. Keep the original uploads in reference unchanged.
 
 The user requested a visual approval checkpoint. The homepage, navigation and design system are ready for review. The user has requested simple single-colour icons and modern, smooth motion. Both are incorporated. They have not yet approved carrying the design to other screens. If their next message approves the direction, continue with authentication first, then the practice and exam flows. Otherwise focus on their homepage feedback.
 
@@ -15,7 +15,7 @@ The user requested a visual approval checkpoint. The homepage, navigation and de
 
 ## Source and audit
 
-reference/production-paste.md is the original pasted single-line HTML and matches the snapshot in the previous ZIP. Markdown escaped markup, backticks and punctuation. Two // comments lost their terminating line breaks before the practice and online exam declarations, swallowing code through startup. The recovered JS baseline restores both breaks and formats the script. Compare dist/app.js and dist/navigation.js against reference/production-recovered.js when changing a workflow. The older ZIP is visual reference only. Its claimed all-phase completion and colour changes are not verified.
+reference/production-paste.md is the original pasted single-line HTML and matches the snapshot in the previous ZIP. Markdown escaped markup, backticks and punctuation. Two // comments lost their terminating line breaks before the practice and online exam declarations, swallowing code through startup. The recovered JS baseline restores both breaks and formats the script. Compare app.js and navigation.js against reference/production-recovered.js when changing a workflow. The older ZIP is visual reference only. Its claimed all-phase completion and colour changes are not verified.
 
 | Destination | Existing production contract | Current state |
 | --- | --- | --- |

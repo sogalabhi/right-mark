@@ -1,7 +1,7 @@
 """Run with Python 3, from any working directory. Uses the actual CSS tokens."""
 from pathlib import Path
 import re
-s = (Path(__file__).resolve().parents[1] / 'dist/system.css').read_text()
+s = (Path(__file__).resolve().parents[1] / 'system.css').read_text()
 tokens = dict(re.findall(r'--([a-z0-9-]+):\s*#([0-9a-f]{6}|[0-9a-f]{3});', s))
 def rgb(name):
     h = tokens[name]
