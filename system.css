@@ -3,7 +3,7 @@
 @font-face{font-family:Manrope;src:url(fonts/Manrope_700Bold.ttf);font-weight:700;font-display:swap}
 :root{
   --navy:#101d42; --blue:#204ae3; --yellow:#ffdc46;
-  --paper:#fcfbf7; --surface:#fff; --elevated:#fff;
+  --paper:#eaf2ff; --surface:#fff; --elevated:#fff;
   --ink:var(--navy); --secondary:#344363; --muted:#54617b;
   --line:#d8dce4; --control:#707c94;
   --primary:var(--blue); --primary-fg:#fff; --primary-hover:#153ac5; --primary-down:#122f99;

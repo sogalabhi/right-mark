@@ -1,4 +1,4 @@
-header{border-bottom:1px solid var(--line);background:var(--surface)}
+header{border-bottom:1px solid var(--line);background:#f6f9ff}
 .top,.brand,#signedIn,#signedOut,.desktop,.desktop :is(button,a),.drawerTop,.heroActions,.sectionHead,.switch,h2:has(.icon),footer>div,footer nav{display:flex;align-items:center}
 .top{min-height:68px;justify-content:space-between;gap:8px;font-size:14px}
 .brand{padding-right:4px;gap:6px;font:700 18px/1 var(--heading);letter-spacing:-.04em;-webkit-text-stroke:.85px}
@@ -80,7 +80,7 @@ h2 .icon{width:1.05em;height:1.05em;stroke-width:1.9}
  .tools button:hover .icon:last-child{transform:translate(2px,-2px) rotate(-45deg)}
 }
 .sectionHead{justify-content:space-between;align-items:stretch;gap:16px;flex-direction:column}
-.switch{border-radius:12px;padding:4px;background:#eaeef6;position:relative;isolation:isolate}
+.switch{border-radius:12px;padding:4px;background:#d9e6fb;position:relative;isolation:isolate}
 .switch button{border-radius:9px;flex:1 0 50%;padding-inline:5px;font-size:14px;color:var(--secondary)}
 .switch button[aria-pressed=true]{color:white}
 .subjectList{grid-template-columns:1fr;gap:0}
