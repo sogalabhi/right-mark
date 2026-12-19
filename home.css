@@ -40,13 +40,7 @@ body:has(dialog[open]){overflow:hidden}
 .hero{
   isolation:isolate;position:relative;overflow:hidden;
   display:grid;justify-items:center;text-align:center;margin-top:16px;
-  border-radius:20px;box-shadow:0 0 0 1px #ffffff42;background:var(--blue);color:#fff;padding:26px 12px 20px;
-}
-.hero:before{
-  position:absolute;inset:0;content:'';z-index:-1;opacity:.12;
-  background-image:linear-gradient(90deg,white 1px,transparent 1px),linear-gradient(white 1px,transparent 1px);
-  background-size:38px 38px;transform:rotate(-9deg) scale(1.4);
-  mask-image:linear-gradient(95deg,#000,transparent 46%,#000);
+  color:#fff;padding:26px 12px 20px;
 }
 h1{font-size:clamp(39px,11.7vw,58px);letter-spacing:-.031em;word-spacing:.035em;line-height:1.02;-webkit-text-stroke:.026em}
 h1 span{display:inline-block;position:relative;color:var(--yellow)}
@@ -56,7 +50,7 @@ h1 svg{position:absolute;left:1%;width:98%;height:22%;bottom:-21%}
 .heroActions{width:100%;gap:8px;justify-content:center}
 .heroActions button{font-size:clamp(14px,3.7vw,16px);padding:12px 8px;min-height:48px;gap:6px}
 .heroActions .gold{width:54%;max-width:208px}
-.heroActions .outline{width:44%;max-width:190px;color:#fff;border:1.5px solid #ffffffbd;background:var(--blue)}
+.heroActions .outline{width:44%;max-width:190px;color:#fff;border:1.5px solid #ffffffbd;background:transparent}
 .heroActions .outline:hover{background:var(--primary-hover)}
 .heroActions .icon{width:18px}
 .heroActions button:focus-visible{outline-color:white;box-shadow:0 0 0 3px var(--navy)}
@@ -141,7 +135,7 @@ footer strong{font-size:18px}
  .tools button{padding:18px clamp(13px,1.7vw,24px)}
 }
 @media(min-width:960px){
- .hero{margin-top:28px;border-radius:24px}
+ .hero{margin-top:28px}
  h1{font-size:min(5.6vw,74px)}
  .intro p{margin:32px 0 26px;max-width:36ch}
  .heroActions button{padding:15px 24px;font-size:17px;min-height:54px}

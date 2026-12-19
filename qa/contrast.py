@@ -28,7 +28,3 @@ for state in ('success','error','warning','info'):test(state,state+'-bg')
 test('disabled-fg','disabled')
 test('yellow','blue')
 test('control','surface',3)
-# Upper bound if the full white grid opacity fell beneath type.
-tokens['grid']=''.join(f'{round(c*.88+255*.12):02x}' for c in rgb('blue'))
-test('surface','grid')
-test('yellow','grid',3)
