@@ -1,0 +1,149 @@
+// Run from the project root with Playwright and Chromium installed. All backend calls are simulated.
+const { chromium } = require('playwright'),
+  assert = require('node:assert/strict');
+async function run() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  try {
+    const p = await browser.newPage();
+    p.setDefaultTimeout(3000);
+    const errors = [];
+    p.on('pageerror', (e) => {
+      errors.push(e);
+      console.error(e);
+    });
+    await p.route(/^https?:/, (r) => r.abort());
+    await p.route('**/app-config.js', (r) =>
+      r.fulfill({
+        contentType: 'application/javascript',
+        body: "window.RIGHT_MARK_CONFIG={url:'https://example.invalid',anonKey:'test'}",
+      }),
+    );
+    await p.route('https://cdn.jsdelivr.net/**', (route) =>
+      route.fulfill({ contentType: 'application/javascript', body: '' }),
+    );
+    await p.addInitScript(() => {
+      window.user = { id: 'a' };
+      window.role = 'admin';
+      const exams = [
+        { id: '1', title: 'Test', published: false, duration_minutes: 15 },
+        { id: '2', title: 'Published test', published: true, duration_minutes: 15 },
+      ];
+      window.supabase = {
+        createClient: () => ({
+          auth: {
+            getSession: async () => ({ data: { session: { user } } }),
+            getUser: async () => ({ data: { user } }),
+            signOut: async () => {
+              user = null;
+              return {};
+            },
+            onAuthStateChange() {},
+          },
+          rpc: async () => ({ data: 1 }),
+          from(table) {
+            let id,
+              blocked = false;
+            const data = () =>
+              ({
+                profiles: { role },
+                exams: id ? exams.find((e) => e.id === id) : exams,
+                questions: [{ id: '1', question_text: 'Question one' }],
+                answer_keys: [{ question_id: '1', correct_option: 1 }],
+                study_materials: [{ title: 'Draft notes', is_published: false }],
+              })[table] || [];
+            return {
+              update() {
+                blocked = true;
+                return this;
+              },
+              select() {
+                return this;
+              },
+              eq(k, v) {
+                id = v;
+                return this;
+              },
+              order() {
+                return this;
+              },
+              in() {
+                return this;
+              },
+              limit() {
+                return this;
+              },
+              single() {
+                return this;
+              },
+              maybeSingle() {
+                return this;
+              },
+              then(cb) {
+                cb({ data: blocked ? [] : data() });
+              },
+            };
+          },
+        }),
+      };
+    });
+    await p.goto('file://' + process.cwd() + '/index.html');
+    await p.waitForSelector('#admin.active');
+    assert.doesNotMatch(await p.innerText('body'), /Online tests|Practice|Dashboard|Results/);
+    for (const id of [
+      'tests',
+      'practice',
+      'dashboard',
+      'account',
+      'home',
+      'materials',
+      'results',
+    ]) {
+      await p.evaluate((id) => showPage(id), id);
+      assert(await p.isVisible('#admin'));
+      assert.equal(await p.locator('nav [data-page=' + id + ']:visible').count(), 0);
+    }
+    await p.selectOption('#adminExamSelect', '1');
+    await p.waitForSelector('#questionEditor');
+    await p.click('#publishExam');
+    await p.waitForSelector('#adminPublishMessage.isError');
+    assert(await p.isVisible('#questionEditor'));
+    await p.click('#createDraft summary');
+    for (const width of [320, 390, 768, 1280]) {
+      await p.setViewportSize({ width, height: 800 });
+      assert(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        '' + width,
+      );
+    }
+    await p.selectOption('#adminExamSelect', '2');
+    await p.waitForSelector('#unpublishExam');
+    assert(!(await p.isVisible('#questionEditor')));
+    await p.setViewportSize({ width: 375, height: 780 });
+    await p.click('#menuToggle');
+    assert.doesNotMatch(await p.innerText('#drawer'), /Online tests|Practice|Dashboard|Results/);
+    await p.click('#drawer [data-page=uploads]');
+    await p.waitForSelector('#materialsManageList .manageRow');
+    await p.click('#uploads summary');
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await p.goBack();
+    await p.waitForSelector('#admin.active');
+    await p.click('#menuToggle');
+    await p.click('#drawerAccount button:last-child');
+    await p.waitForSelector('#home.active');
+    assert.equal(await p.innerHTML('#adminQuestionList'), '');
+    await p.evaluate(async () => {
+      role = 'student';
+      user = { id: 's' };
+      await updateSession();
+      showPage('admin');
+    });
+    assert(await p.isVisible('#home'));
+    await p.evaluate(() => showPage('dashboard'));
+    assert(await p.isVisible('#dashboardStats'));
+    assert.deepEqual(errors, []);
+    console.log('passed');
+  } finally {
+    await browser.close();
+  }
+}
+run();

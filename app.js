@@ -6,6 +6,10 @@ let currentUserId = null;
 let practiceLoadRequest = 0;
 let practiceCheckRequest = 0;
 let pendingPracticeSubject = '';
+function clearPendingPracticeSubject() {
+  pendingPracticeSubject = '';
+  sessionStorage.removeItem('rightMarkPracticeSubject');
+}
 function toggleMode() {
   let s = $('mode').value === 'signup';
   ['confirmWrap', 'nameWrap', 'mobileWrap', 'addressWrap', 'courseWrap'].forEach(id => {
@@ -147,10 +151,9 @@ function beginPasswordRecovery() {
   toggleMode();
   $('newPasswordWrap').classList.remove('hidden');
   $('authButton').classList.add('hidden');
-  $('resetPasswordButton').classList.add('hidden');
   $('accountMessage').textContent = 'Choose a new password for your account.';
-  $('newPassword').focus();
   showPage('account', {mode:'signin'});
+  $('newPassword').focus();
 }
 async function saveRecoveredPassword() {
   const password = $('newPassword').value;
@@ -163,6 +166,7 @@ async function saveRecoveredPassword() {
     const {error} = await sb.auth.updateUser({password});
     if (error) throw error;
     recoveryMode = false;
+    toggleMode();
     $('newPasswordWrap').classList.add('hidden');
     $('authButton').classList.remove('hidden');
     $('newPassword').value = '';
@@ -196,15 +200,16 @@ async function updateSession() {
   const r = await sb.auth.getSession();
   if (request !== sessionRequest) return;
   const u = r.data.session?.user;
-  if (currentUserId && currentUserId !== (u?.id || null)) clearStudentRuntime();
+  if (currentUserId && currentUserId !== (u?.id || null)) {
+    clearSessionRuntime();
+    setAdminMode(false);
+  }
   currentUserId = u?.id || null;
   $('signedOut').classList.toggle('hidden', !!u);
   $('signedIn').classList.toggle('hidden', !u);
   syncAccountLinks();
   $('profileDetails').classList.toggle('hidden', !u);
   if (!u) {
-    $('adminPanel').classList.add('hidden');
-    $('materialsAdmin').classList.add('hidden');
     $('materialsMessage').textContent = 'Log in to view published study materials.';
     $('materialsList').innerHTML = '';
     $('materialsManageList').innerHTML = '';
@@ -219,8 +224,6 @@ async function updateSession() {
   $('profileEmail').textContent = u.email || '—';
   $('profileName').textContent = u.user_metadata?.full_name || 'Not added yet';
   $('profileRole').textContent = 'Student';
-  $('adminPanel').classList.add('hidden');
-  $('materialsAdmin').classList.add('hidden');
   try {
     const p = await sb.from('profiles').select('full_name,email,role').eq('id', u.id).maybeSingle();
     if (request !== sessionRequest) return;
@@ -230,27 +233,53 @@ async function updateSession() {
       $('profileEmail').textContent = p.data.email || u.email || '—';
       $('profileRole').textContent = p.data.role || 'student';
       const isAdmin = p.data.role === 'admin';
-      $('adminPanel').classList.toggle('hidden', !isAdmin);
-      $('materialsAdmin').classList.toggle('hidden', !isAdmin);
-      if (isAdmin) adminRefreshExams();
+      const roleChanged = adminMode !== isAdmin;
+      if (roleChanged) clearSessionRuntime();
+      setAdminMode(isAdmin);
+      if (adminMode) {
+        if (roleChanged) {
+          runLocked('adminPanel', adminRefreshExams);
+          loadStudyMaterials();
+        }
+        return;
+      }
       loadStudyMaterials();
       $('dashMessage').textContent = 'Your account is connected successfully.';
       loadDashboardSummary(u.id, request);
     } else {
+      if (adminMode) clearSessionRuntime();
+      setAdminMode(false);
       $('dashMessage').textContent = 'You are logged in, but your profile record has not been created yet.';
     }
   } catch (e) {
     if (request !== sessionRequest) return;
+    if (adminMode) clearSessionRuntime();
+    setAdminMode(false);
     $('dashMessage').textContent = 'You are logged in. Profile details could not be loaded: ' + (e.message || 'database access error');
   }
 }
-function clearStudentRuntime() {
+function clearSessionRuntime() {
+  clearPendingPracticeSubject();
+  // Answer keys must not stay in the page after the administrator leaves.
+  adminLoadRequest++;
+  adminResetQuestionForm();
+  $('adminQuestionList').replaceChildren();
+  materialsLoadRequest++;
+  $('materialsManageList').replaceChildren();
+  $('adminExamSelect').replaceChildren();
+  for (const field of document.querySelectorAll('.workspace input, .workspace textarea')) field.value = field.defaultValue;
+  for (const details of document.querySelectorAll('.workspace details')) details.open = false;
+  for (const status of document.querySelectorAll('.workspace .status')) status.replaceChildren();
+  $('publishControls').hidden = $('questionEditor').hidden = true;
+  $('adminSelectedExamInfo').textContent = 'Select an examination to manage questions.';
   if (onlineTimer) clearInterval(onlineTimer);
   onlineTimer = null;
   activeOnlineExam = null;
   onlineQuestions = [];
   onlineSelections = {};
   onlineSecondsLeft = 0;
+  onlineDeadline = 0;
+  onlineDeadlineHandled = false;
   onlineSubmitting = false;
   practiceQuestions = [];
   practiceIndex = 0;
@@ -284,7 +313,7 @@ async function signOut() {
     $('connectStatus').textContent = r.error.message;
     return;
   }
-  clearStudentRuntime();
+  if (drawer.open) drawer.close();
   await updateSession();
   $('connectStatus').textContent = 'You have signed out.';
 }
@@ -305,12 +334,29 @@ async function adminRequire() {
   if (profile.role !== 'admin') throw new Error('Administrator access only.');
   return user;
 }
+// Run one administrator action at a time in a panel, so repeated clicks cannot repeat a write.
+async function runLocked(panelId, task) {
+  const panel = $(panelId);
+  if (panel.dataset.busy) return;
+  panel.dataset.busy = 'true';
+  const focused = document.activeElement;
+  const controls = Array.from(panel.querySelectorAll('button,select')).filter(el => !el.disabled);
+  controls.forEach(el => el.disabled = true);
+  try {
+    await task();
+  } finally {
+    controls.forEach(el => el.disabled = false);
+    delete panel.dataset.busy;
+    if (document.activeElement === document.body && focused?.isConnected) focused.focus({preventScroll: true});
+  }
+}
 function adminMsg(id, msg, bad = false) {
   const el = $(id);
   el.textContent = msg;
   el.classList.toggle('isError', bad); el.classList.toggle('isSuccess', !bad);
 }
 async function adminRefreshExams() {
+  const owner = currentUserId;
   try {
     await adminRequire();
     const {
@@ -320,6 +366,7 @@ async function adminRefreshExams() {
       ascending: false
     });
     if (error) throw error;
+    if (!adminMode || owner !== currentUserId) return;
     const s = $('adminExamSelect'),
       old = s.value;
     s.innerHTML = '<option value="">Choose an examination</option>';
@@ -329,9 +376,11 @@ async function adminRefreshExams() {
       o.textContent = (x.published ? '[PUBLISHED] ' : '[DRAFT] ') + x.title;
       s.appendChild(o);
     });
-    if (old && (data || []).some(x => x.id === old)) s.value = old;
+    if (old) s.value = old;
+    if (old && !s.value) adminResetQuestionForm();
     adminMsg('adminExamMessage', `Loaded ${(data || []).length} examination(s).`);
     await adminLoadSelectedExam();
+    return true;
   } catch (e) {
     adminMsg('adminExamMessage', e.message || 'Could not load exams.', true);
     appendAction($('adminExamMessage'),'Retry',()=>adminRefreshExams());
@@ -361,99 +410,212 @@ async function adminCreateExam() {
     if (error) throw error;
     $('newExamTitle').value = '';
     $('newExamDescription').value = '';
-    await adminRefreshExams();
+    if (!await adminRefreshExams()) {
+      $('adminExamMessage').prepend('Draft created. ');
+      return;
+    }
     $('newExamEducationLevel').value = 'school';
     $('newExamClassLevel').value = '';
     $('newExamSubject').value = '';
     $('newExamChapter').value = '';
     $('adminExamSelect').value = data.id;
-    await adminLoadSelectedExam();
+    await adminSelectExam();
     adminMsg('adminExamMessage', 'Draft examination created.');
   } catch (e) {
     adminMsg('adminExamMessage', e.message || 'Create failed.', true);
   }
 }
+let adminLoadRequest = 0;
+let adminEditing = null; // The saved question being edited: {id, examId, fields}.
+function adminSelectExam() {
+  adminResetQuestionForm();
+  $('adminQuestionMessage').replaceChildren();
+  $('adminPublishMessage').replaceChildren();
+  return adminLoadSelectedExam();
+}
 async function adminLoadSelectedExam() {
+  const request = ++adminLoadRequest;
   const id = $('adminExamSelect').value;
+  const info = $('adminSelectedExamInfo'), host = $('adminQuestionList');
+  host.replaceChildren();
+  $('publishControls').hidden = $('questionEditor').hidden = true;
   if (!id) {
-    $('adminSelectedExamInfo').textContent = 'Select an examination to manage questions.';
+    info.textContent = 'Select an examination to manage questions.';
     return;
   }
+  info.textContent = 'Loading examination…';
   try {
     await adminRequire();
-    const [{
-      data: ex,
-      error: ee
-    }, {
-      count,
-      error: qe
-    }] = await Promise.all([sb.from('exams').select('title,published,duration_minutes').eq('id', id).single(), sb.from('questions').select('id', {
-      count: 'exact',
-      head: true
-    }).eq('exam_id', id)]);
+    const [{data: ex, error: ee}, {data: questions, error: qe}] = await Promise.all([
+      sb.from('exams').select('title,published,duration_minutes').eq('id', id).single(),
+      sb.from('questions').select('id,question_text,option_a,option_b,option_c,option_d,marks,display_order').eq('exam_id', id).order('display_order', {ascending: true})
+    ]);
     if (ee) throw ee;
     if (qe) throw qe;
-    $('adminSelectedExamInfo').textContent = `${ex.title} | ${ex.published ? 'PUBLISHED' : 'DRAFT'} | ${count || 0} question(s) | ${ex.duration_minutes} minutes`;
+    let keys = [];
+    if (questions.length) {
+      const {data, error} = await sb.from('answer_keys').select('question_id,correct_option,explanation').in('question_id', questions.map(q => q.id));
+      if (error) throw error;
+      keys = data || [];
+    }
+    if (request !== adminLoadRequest) return;
+    $('publishControls').hidden = false;
+    $('questionEditor').hidden = $('publishExam').hidden = ex.published;
+    $('unpublishExam').hidden = !ex.published;
+    info.textContent = `${ex.title} | ${ex.published ? 'PUBLISHED' : 'DRAFT'} | ${questions.length} question(s) | ${ex.duration_minutes} minutes`;
+    adminRenderQuestions(id, questions, new Map(keys.map(k => [k.question_id, k])), ex.published);
   } catch (e) {
-    $('adminSelectedExamInfo').textContent = e.message || 'Could not load examination.';
+    if (request !== adminLoadRequest) return;
+    info.textContent = e.message || 'Could not load examination.';
+  }
+}
+function adminRenderQuestions(examId, questions, keys, published) {
+  const host = $('adminQuestionList');
+  host.replaceChildren();
+  if (published && questions.length) host.appendChild(safeText('p', 'small', 'Unpublish this examination to edit or delete its questions.'));
+  questions.forEach((q, i) => {
+    const key = keys.get(q.id);
+    const row = document.createElement('div');
+    row.className = 'manageRow';
+    const info = document.createElement('div');
+    info.className = 'manageInfo';
+    info.appendChild(safeText('strong', '', `${i + 1}. ${q.question_text}`));
+    [q.option_a, q.option_b, q.option_c, q.option_d].forEach((option, j) => {
+      const correct = key && Number(key.correct_option) === j;
+      info.appendChild(safeText('div', correct ? 'small correctOption' : 'small', `${'ABCD'[j]}. ${option}${correct ? ' — Correct answer' : ''}`));
+    });
+    info.appendChild(safeText('div', 'small', `${q.marks} mark(s)`));
+    if (key?.explanation) info.appendChild(safeText('div', 'small', 'Explanation: ' + key.explanation));
+    if (!key) info.appendChild(safeText('p', 'notice isError', 'Answer key missing. Edit this question to add it.'));
+    row.appendChild(info);
+    if (!published) {
+      const edit = appendAction(row, 'Edit', () => adminEditQuestion(examId, q, key));
+      edit.setAttribute('aria-label', `Edit question ${i + 1}`);
+      const remove = appendAction(row, 'Delete', () => runLocked('adminPanel', () => adminDeleteQuestion(examId, q)));
+      remove.setAttribute('aria-label', `Delete question ${i + 1}`);
+    }
+    host.appendChild(row);
+  });
+}
+function adminQuestionFields(q) {
+  return {question_text: q.question_text, option_a: q.option_a, option_b: q.option_b, option_c: q.option_c, option_d: q.option_d, marks: Number(q.marks)};
+}
+function adminSetEditing(editing) {
+  adminEditing = editing;
+  $('adminQuestionHeading').textContent = editing ? 'Edit question and answer key' : 'Add a question';
+  $('adminSaveQuestion').textContent = editing ? 'Save changes' : 'Save question and answer key';
+  $('adminCancelEdit').hidden = !editing;
+}
+function adminResetQuestionForm() {
+  ['adminQuestionText', 'adminOptionA', 'adminOptionB', 'adminOptionC', 'adminOptionD', 'adminExplanation'].forEach(id => $(id).value = '');
+  $('adminMarks').value = '1';
+  $('adminCorrectOption').value = '0';
+  adminSetEditing(null);
+}
+function adminCancelEdit() {
+  adminResetQuestionForm();
+  adminMsg('adminQuestionMessage', 'Editing cancelled. Unsaved changes were discarded.');
+}
+function adminEditQuestion(examId, q, key) {
+  adminSetEditing({id: q.id, examId, fields: adminQuestionFields(q)});
+  $('adminQuestionText').value = q.question_text;
+  ['A', 'B', 'C', 'D'].forEach(x => $('adminOption' + x).value = q['option_' + x.toLowerCase()]);
+  $('adminMarks').value = q.marks;
+  $('adminCorrectOption').value = key ? String(key.correct_option) : '';
+  $('adminExplanation').value = key?.explanation || '';
+  adminMsg('adminQuestionMessage', key ? 'Editing a saved question.' : 'This question has no answer key. Choose the correct answer and save.', !key);
+  $('adminQuestionHeading').scrollIntoView({behavior: motionOff.matches ? 'auto' : 'smooth', block: 'start'});
+  $('adminQuestionText').focus({preventScroll: true});
+}
+async function adminRequireDraft(examId) {
+  const {data, error} = await sb.from('exams').select('published').eq('id', examId).single();
+  if (error) throw error;
+  if (data.published) throw new Error('Unpublish the examination before editing questions.');
+}
+// Blocked updates and deletes return no rows instead of an error, so check what changed.
+function adminRequireChanged(data, action) {
+  if (!data?.length) throw new Error(`The database did not ${action}. This account may not have permission.`);
+}
+async function adminSaveAnswerKey(questionId, values) {
+  const {data: existing, error: readError} = await sb.from('answer_keys').select('question_id').eq('question_id', questionId);
+  if (readError) throw readError;
+  if (existing.length) {
+    const {data, error} = await sb.from('answer_keys').update(values).eq('question_id', questionId).select('question_id');
+    if (error) throw error;
+    adminRequireChanged(data, 'update the answer key');
+  } else {
+    const {error} = await sb.from('answer_keys').insert({question_id: questionId, ...values});
+    if (error) throw error;
   }
 }
 async function adminAddQuestion() {
+  const examId = $('adminExamSelect').value;
   try {
     await adminRequire();
-    const examId = $('adminExamSelect').value;
     if (!examId) throw new Error('Select an examination first.');
-    const {
-      data: ex,
-      error: ee
-    } = await sb.from('exams').select('published').eq('id', examId).single();
-    if (ee) throw ee;
-    if (ex.published) throw new Error('Unpublish the examination before editing questions.');
+    if (adminEditing && adminEditing.examId !== examId) throw new Error('This question belongs to another examination. Cancel editing and try again.');
+    await adminRequireDraft(examId);
     const question_text = $('adminQuestionText').value.trim(),
       opts = ['A', 'B', 'C', 'D'].map(x => $('adminOption' + x).value.trim()),
-      marks = Number($('adminMarks').value);
+      marks = Number($('adminMarks').value),
+      correct = $('adminCorrectOption').value;
     if (!question_text || opts.some(x => !x)) throw new Error('Enter the question and all four options.');
     if (!Number.isInteger(marks) || marks < 1) throw new Error('Marks must be a positive whole number.');
-    const {
-      count: existingCount,
-      error: countError
-    } = await sb.from('questions').select('id', {
-      count: 'exact',
-      head: true
-    }).eq('exam_id', examId);
-    if (countError) throw countError;
-    const {
-      data: q,
-      error
-    } = await sb.from('questions').insert({
-      exam_id: examId,
-      question_text,
-      option_a: opts[0],
-      option_b: opts[1],
-      option_c: opts[2],
-      option_d: opts[3],
-      marks,
-      display_order: (existingCount || 0) + 1
-    }).select('id').single();
-    if (error) throw error;
-    const {
-      error: keyError
-    } = await sb.from('answer_keys').insert({
-      question_id: q.id,
-      correct_option: Number($('adminCorrectOption').value),
-      explanation: $('adminExplanation').value.trim()
-    });
-    if (keyError) {
-      adminMsg('adminQuestionMessage', 'Question saved but answer key failed: ' + keyError.message + '. Do not publish; repair this question.', true);
-      return;
+    if (correct === '') throw new Error('Choose the correct answer.');
+    const fields = {question_text, option_a: opts[0], option_b: opts[1], option_c: opts[2], option_d: opts[3], marks};
+    const key = {correct_option: Number(correct), explanation: $('adminExplanation').value.trim()};
+    const wasEditing = !!adminEditing;
+    if (!adminEditing) {
+      const {data: last, error: lastError} = await sb.from('questions').select('display_order').eq('exam_id', examId).order('display_order', {ascending: false}).limit(1);
+      if (lastError) throw lastError;
+      const {data: q, error} = await sb.from('questions').insert({exam_id: examId, ...fields, display_order: (Number(last?.[0]?.display_order) || 0) + 1}).select('id').single();
+      if (error) throw error;
+      // Stay on this saved question until its key is stored, so a retry never adds a second copy.
+      adminSetEditing({id: q.id, examId, fields});
+    } else if (Object.keys(fields).some(name => fields[name] !== adminEditing.fields[name])) {
+      const {data, error} = await sb.from('questions').update(fields).eq('id', adminEditing.id).eq('exam_id', examId).select('id');
+      if (error) throw error;
+      adminRequireChanged(data, 'update the question');
+      adminEditing.fields = fields;
     }
-    ['adminQuestionText', 'adminOptionA', 'adminOptionB', 'adminOptionC', 'adminOptionD', 'adminExplanation'].forEach(id => $(id).value = '');
-    $('adminMarks').value = '1';
-    $('adminCorrectOption').value = '0';
+    try {
+      await adminSaveAnswerKey(adminEditing.id, key);
+    } catch (e) {
+      await adminLoadSelectedExam();
+      throw new Error(`Question saved but its answer key was not: ${e.message || 'unknown error'}. Save again to retry. No second copy will be added.`);
+    }
+    adminResetQuestionForm();
     await adminLoadSelectedExam();
-    adminMsg('adminQuestionMessage', 'Question and private answer key saved successfully.');
+    adminMsg('adminQuestionMessage', wasEditing ? 'Changes saved.' : 'Question and private answer key saved successfully.');
   } catch (e) {
     adminMsg('adminQuestionMessage', e.message || 'Question save failed.', true);
+  }
+}
+async function adminDeleteQuestion(examId, q) {
+  if (!confirm(`Delete this question and its answer key?\n\n${q.question_text}`)) return;
+  try {
+    await adminRequire();
+    await adminRequireDraft(examId);
+    const removeQuestion = () => sb.from('questions').delete().eq('id', q.id).eq('exam_id', examId).select('id');
+    let {data, error} = await removeQuestion();
+    // Some schemas require the answer key to go first. Put it back if the question still cannot be deleted.
+    if (error?.code === '23503' && /answer_keys/.test(`${error.message} ${error.details}`)) {
+      const {data: keys, error: keyError} = await sb.from('answer_keys').delete().eq('question_id', q.id).select('question_id,correct_option,explanation');
+      if (keyError) throw keyError;
+      ({data, error} = await removeQuestion());
+      if ((error || !data?.length) && keys?.length) {
+        const {error: restoreError} = await sb.from('answer_keys').insert(keys);
+        if (restoreError) throw new Error('The question could not be deleted and its answer key was lost. Edit the question to add the key again.');
+      }
+    }
+    if (error) throw error;
+    adminRequireChanged(data, 'delete the question');
+    if (adminEditing?.id === q.id) adminResetQuestionForm();
+    await adminLoadSelectedExam();
+    adminMsg('adminQuestionMessage', 'Question deleted.');
+  } catch (e) {
+    await adminLoadSelectedExam();
+    adminMsg('adminQuestionMessage', e.message || 'Question delete failed.', true);
   }
 }
 async function adminSetPublished(published) {
@@ -462,6 +624,7 @@ async function adminSetPublished(published) {
     const id = $('adminExamSelect').value;
     if (!id) throw new Error('Select an examination first.');
     if (published) {
+      if (adminEditing) throw new Error('Save or cancel the question edit before publishing.');
       const {
         data: qs,
         error: qe
@@ -474,17 +637,13 @@ async function adminSetPublished(published) {
         error: ke
       } = await sb.from('answer_keys').select('question_id').in('question_id', ids);
       if (ke) throw ke;
-      if ((keys || []).length !== ids.length) throw new Error('Some questions are missing answer keys. Complete them before publishing.');
+      if ((keys || []).length !== ids.length) throw new Error('Some questions are missing answer keys. Edit the marked questions before publishing.');
     }
-    const {
-      error
-    } = await sb.from('exams').update({
-      published
-    }).eq('id', id);
+    const {data, error} = await sb.from('exams').update({published}).eq('id', id).select('id');
     if (error) throw error;
+    adminRequireChanged(data, 'update the examination');
     await adminRefreshExams();
     adminMsg('adminPublishMessage', published ? 'Examination published for students.' : 'Examination unpublished.');
-    await loadOnlineTests();
   } catch (e) {
     adminMsg('adminPublishMessage', e.message || 'Publish update failed.', true);
   }
@@ -526,27 +685,14 @@ async function loadStudyMaterials() {
     });
     if(request!==materialsLoadRequest || currentUserId && user.id!==currentUserId)return;
     if (error) throw error;
-    const rows = data || [];
+    if (adminMode) return renderMaterialsAdmin(data || []);
+    const rows = (data || []).filter(item => item.is_published);
     $('materialsMessage').textContent = rows.length ? `${rows.length} study material(s) available.` : 'No published study materials are available yet.';
-    if (!rows.length) {
-      const {
-        data: {
-          user: emptyUser
-        }
-      } = await sb.auth.getUser();
-      if (emptyUser) {
-        const {
-          data: emptyProfile
-        } = await sb.from('profiles').select('role').eq('id', emptyUser.id).maybeSingle();
-        if (emptyProfile?.role === 'admin') renderMaterialsAdmin([]);
-      }
-      return;
-    }
     for (const item of rows) {
       const card = document.createElement('article');
       card.className = 'materialCard';
       card.appendChild(materialSafeText('strong', '', item.title));
-      const meta = [item.class_name ? 'Class ' + item.class_name : '', item.subject || '', item.chapter || ''].filter(Boolean).join(' • ');
+      const meta = [/^\d/.test(item.class_name || '') ? 'Class ' + item.class_name : item.class_name, item.subject || '', item.chapter || ''].filter(Boolean).join(' • ');
       card.appendChild(materialSafeText('div', 'small', meta));
       if (item.description) card.appendChild(materialSafeText('p', 'small', item.description));
       const dl = document.createElement('button');
@@ -571,19 +717,12 @@ async function loadStudyMaterials() {
       card.appendChild(dl);
       $('materialsList').appendChild(card);
     }
-    const {
-      data: {
-        user: current
-      }
-    } = await sb.auth.getUser();
-    if (current) {
-      const {
-        data: profile
-      } = await sb.from('profiles').select('role').eq('id', current.id).maybeSingle();
-      if (profile?.role === 'admin') renderMaterialsAdmin(rows);
-    }
   } catch (e) {
     if(request!==materialsLoadRequest)return;
+    if (adminMode) {
+      $('materialsManageList').textContent = e.message || 'Could not load materials.';
+      return;
+    }
     $('materialsMessage').textContent = 'Could not load materials: ' + (e.message || 'Check study_materials table and Storage policies.');
     appendAction($('materialsList'),'Retry loading materials',()=>loadStudyMaterials());
   }
@@ -605,11 +744,11 @@ function renderMaterialsAdmin(rows) {
     const publish = document.createElement('button');
     publish.className = item.is_published ? 'outline' : 'gold';
     publish.textContent = item.is_published ? 'Unpublish' : 'Publish';
-    publish.addEventListener('click', () => setStudyMaterialPublished(item.id, !item.is_published));
+    publish.addEventListener('click', () => runLocked('materialsAdmin', () => setStudyMaterialPublished(item.id, !item.is_published)));
     const del = document.createElement('button');
     del.className = 'outline';
     del.textContent = 'Delete';
-    del.addEventListener('click', () => deleteStudyMaterial(item.id, item.storage_path));
+    del.addEventListener('click', () => runLocked('materialsAdmin', () => deleteStudyMaterial(item.id, item.storage_path)));
     line.append(info, publish, del);
     host.appendChild(line);
   }
@@ -623,7 +762,6 @@ async function uploadStudyMaterial() {
     if (!file) throw new Error('Choose a PDF file.');
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) throw new Error('Only PDF files are accepted.');
     if (file.size > 20 * 1024 * 1024) throw new Error('File size must not exceed 20 MB.');
-    $('materialUploadButton').disabled = true;
     materialAdminMessage('Uploading PDF…');
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const path = `${crypto.randomUUID()}-${safeName}`;
@@ -664,24 +802,21 @@ async function uploadStudyMaterial() {
     $('materialDescription').value = '';
     $('materialChapter').value = '';
     $('materialFile').value = '';
-    materialAdminMessage('PDF uploaded as a draft. Publish it from Manage uploaded materials.');
+    materialAdminMessage('PDF uploaded as a draft. Publish it from the list below.');
     await loadStudyMaterials();
   } catch (e) {
     materialAdminMessage(e.message || 'Upload failed. Confirm the Study Materials SQL setup has been applied.', true);
-  } finally {
-    $('materialUploadButton').disabled = false;
   }
 }
 async function setStudyMaterialPublished(id, published) {
   try {
     await adminRequire();
-    const {
-      error
-    } = await sb.from('study_materials').update({
+    const {data, error} = await sb.from('study_materials').update({
       is_published: published,
       updated_at: new Date().toISOString()
-    }).eq('id', id);
+    }).eq('id', id).select('id');
     if (error) throw error;
+    adminRequireChanged(data, 'update the material');
     materialAdminMessage(published ? 'Material published.' : 'Material unpublished.');
     await loadStudyMaterials();
   } catch (e) {
@@ -737,6 +872,8 @@ async function loadPracticeExams(subject = '') {
     appendAction(host,'Log in to continue',()=>showPage('account',{mode:'signin'}),'primary');
     return;
   }
+  // The subject only needs to survive sign-in, so drop it once a student is signed in.
+  clearPendingPracticeSubject();
   practiceMessage('Loading published question banks…');
   try {
     const {
@@ -910,7 +1047,8 @@ let activeOnlineExam = null,
   onlineTimer = null,
   onlineSecondsLeft = 0,
   onlineSubmitting = false,
-  onlineDeadline = 0;
+  onlineDeadline = 0,
+  onlineDeadlineHandled = false; // The deadline submits once. Later attempts need a student action.
 function testMessage(message, bad = false) {
   const el = $('testsMessage');
   el.textContent = message;
@@ -927,6 +1065,12 @@ function safeText(tag, cls, value) {
   el.textContent = value ?? '';
   return el;
 }
+function liveExamMessage() {
+  if (!activeOnlineExam) return '';
+  if (onlineSubmitting) return `Submitting ${activeOnlineExam.title}…`;
+  if (onlineDeadlineHandled) return `Time ended for ${activeOnlineExam.title}, but submission was not confirmed. Check My results before attempting again.`;
+  return `${activeOnlineExam.title} is still in progress. Your answers and timer are preserved.`;
+}
 async function loadOnlineTests() {
   const host = $('availableExams'),
     runner = $('examRunner');
@@ -942,10 +1086,7 @@ async function loadOnlineTests() {
     runner.classList.add('hidden');
     return;
   }
-  if (activeOnlineExam) {
-    runner.classList.remove('hidden');
-    testMessage(`Your ${activeOnlineExam.title} is still in progress. Your answers and timer are preserved.`);
-  }
+  if (activeOnlineExam) runner.classList.remove('hidden');
   testMessage('Loading published examinations…');
   host.innerHTML = '';
   try {
@@ -957,11 +1098,11 @@ async function loadOnlineTests() {
     });
     if (error) throw error;
     if (!data?.length) {
-      testMessage('No examinations have been published yet. Please check again later.');
+      testMessage(liveExamMessage() || 'No examinations have been published yet. Please check again later.');
       appendAction(host,'Check again',()=>loadOnlineTests());
       return;
     }
-    testMessage(`${data.length} published examination(s) available.`);
+    testMessage(liveExamMessage() || `${data.length} published examination(s) available.`, onlineDeadlineHandled);
     data.forEach(ex => {
       const card = document.createElement('div');
       card.className = 'examCard';
@@ -1017,6 +1158,7 @@ async function startOnlineExam(examId) {
     onlineSubmitting = false;
     onlineSecondsLeft = Math.max(1, Number(ex.duration_minutes) || 30) * 60;
     onlineDeadline = Date.now() + onlineSecondsLeft * 1000;
+    onlineDeadlineHandled = false;
     $('examRunner').classList.remove('hidden');
     renderOnlineExam();
     startOnlineTimer();
@@ -1112,24 +1254,19 @@ function formatOnlineTime(seconds) {
 }
 function startOnlineTimer() {
   if (onlineTimer) clearInterval(onlineTimer);
-  onlineTimer = setInterval(() => {
-    if (!activeOnlineExam) return;
-    onlineSecondsLeft = Math.max(0, Math.ceil((onlineDeadline - Date.now()) / 1000));
-    const el = $('onlineExamTimer');
-    if (el) el.textContent = 'Time remaining: ' + formatOnlineTime(onlineSecondsLeft);
-    if (onlineSecondsLeft <= 0) {
-      clearInterval(onlineTimer);
-      onlineTimer = null;
-      submitOnlineExam(true);
-    }
-  }, 1000);
+  onlineTimer = setInterval(refreshOnlineTimer, 1000);
 }
-function refreshOnlineTimer() {
-  if (!activeOnlineExam || !onlineDeadline) return;
+function updateOnlineTimeLeft() {
   onlineSecondsLeft = Math.max(0, Math.ceil((onlineDeadline - Date.now()) / 1000));
   const el = $('onlineExamTimer');
   if (el) el.textContent = 'Time remaining: ' + formatOnlineTime(onlineSecondsLeft);
-  if (onlineSecondsLeft <= 0 && !onlineSubmitting) submitOnlineExam(true);
+}
+function refreshOnlineTimer() {
+  if (!activeOnlineExam || !onlineDeadline) return;
+  updateOnlineTimeLeft();
+  if (onlineSecondsLeft > 0 || onlineSubmitting || onlineDeadlineHandled) return;
+  onlineDeadlineHandled = true;
+  submitOnlineExam(true);
 }
 document.addEventListener('visibilitychange', refreshOnlineTimer);
 window.addEventListener('pageshow', refreshOnlineTimer);
@@ -1169,11 +1306,16 @@ async function submitOnlineExam(autoSubmit) {
     if (error) throw error;
     result = data;
   } catch (e) {
+    if (activeOnlineExam !== exam) return;
     onlineSubmitting = false;
     if (submitButton) submitButton.disabled = false;
+    updateOnlineTimeLeft();
+    // Resume the countdown if time is left. After the deadline, never resend automatically.
+    if (onlineSecondsLeft > 0) startOnlineTimer();
+    else onlineDeadlineHandled = true;
     const reason = e.message || 'The server did not confirm the submission.';
     testMessage(`Submission was not confirmed: ${reason}. Check My results before attempting again.`, true);
-    if (autoSubmit && onlineSecondsLeft <= 0) testMessage(`Time ended, but submission was not confirmed: ${reason}. Check My results before attempting again.`, true);
+    if (onlineSecondsLeft <= 0) testMessage(`Time ended, but submission was not confirmed: ${reason}. Check My results before attempting again.`, true);
     return;
   }
 
@@ -1182,6 +1324,7 @@ async function submitOnlineExam(autoSubmit) {
   onlineQuestions = [];
   onlineSelections = {};
   onlineDeadline = 0;
+  onlineDeadlineHandled = false;
   onlineSubmitting = false;
   const host = $('examRunner');
   host.replaceChildren();

@@ -49,8 +49,29 @@ drawer.onclick = e => { if (e.clientX < drawer.getBoundingClientRect().left) clo
 matchMedia('(min-width:1080px)').onchange = () => { drawer.close(); setMore(false); };
 
 const pageNames = new Map(Array.from(navItems, item => [item.dataset.page, item.textContent.trim()]));
+const adminPages = new Set(['admin', 'uploads']);
+const studentPages = new Set(['home', 'practice', 'tests', 'materials', 'results', 'dashboard', 'account']);
+let adminMode = false;
+
+function setAdminMode(enabled) {
+  if (enabled === adminMode) return;
+  adminMode = enabled;
+  for (const button of document.querySelectorAll('nav [data-page]')) {
+    const page = button.dataset.page;
+    button.hidden = enabled ? studentPages.has(page) : adminPages.has(page);
+  }
+  const dashboard = $('signedIn').querySelector('[data-page]');
+  dashboard.hidden = enabled;
+  syncAccountLinks();
+  const active = document.querySelector('.page.active').id;
+  if (enabled && !recoveryMode) showPage('admin');
+  if (!enabled && adminPages.has(active)) showPage('home');
+}
+
 function showPage(id, options = {}, push = true) {
   if (!pageNames.has(id)) return;
+  if (adminMode && studentPages.has(id) && !(id === 'account' && recoveryMode)) id = 'admin';
+  if (!adminMode && adminPages.has(id)) id = 'home';
   if (drawer.open) drawer.close();
   setMore(false);
   const section = $(id);
