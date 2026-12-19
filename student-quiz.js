@@ -1,4 +1,39 @@
 'use strict';
+
+const markyReactions = [
+  [-Infinity, 'sad', 'Tough round. Let’s review one question at a time.'],
+  [21, 'thinking', 'Let’s look at the tricky ones together.'],
+  [41, 'hopeful', 'You’re getting there!'],
+  [61, 'happy', 'Nice work! Keep going.'],
+  [76, 'excited', 'Great work! High five!'],
+  [90, 'amazed', 'Wow, so close to perfect!'],
+  [100, 'perfect', 'Perfect! Every mark counts.'],
+];
+
+function markyPortrait(mood) {
+  const image = document.createElement('img');
+  image.className = 'markyPortrait no-print';
+  image.alt = '';
+  const artwork = document.querySelector('.mascot').src;
+  image.src = artwork + '#' + mood;
+  if (mood === 'sad') {
+    image.addEventListener('animationend', () => {
+      image.src = artwork + '#hopeful';
+    }, { once: true });
+  }
+  image.dataset.mood = mood;
+  return image;
+}
+
+function scoreReaction(percentage, score) {
+  const [, mood, message] = markyReactions.findLast(([limit]) => percentage >= limit);
+  const panel = safeText('div', 'scoreReaction', '');
+  const details = safeText('div', '', '');
+  details.append(safeText('strong', 'no-print', message), score);
+  panel.append(markyPortrait(mood), details);
+  return panel;
+}
+
 // A shared, keyboard-accessible answer group for practice and timed questions.
 function questionCard(q, index, total, name, selected, onSelect) {
   const card = document.createElement('section');
@@ -91,7 +126,7 @@ function renderPracticeQuestion(index = 0, focus = false) {
     );
     host.append(
       title,
-      safeText('p', '', `${correct} of ${total} correct · ${total - correct} incorrect`),
+      scoreReaction((correct * 100) / total, safeText('p', '', `${correct} of ${total} correct · ${total - correct} incorrect`)),
       actions,
     );
     title.focus();
@@ -195,10 +230,12 @@ function renderPracticeQuestion(index = 0, focus = false) {
       }
     });
     feedback.classList.add(result.is_correct ? 'isSuccess' : 'isError');
-    feedback.append(
+    const answer = safeText('section', '', '');
+    feedback.append(markyPortrait(result.is_correct ? 'excited' : 'thinking'), answer);
+    answer.append(
       safeText('strong', '', result.is_correct ? 'Correct!' : `Correct answer · ${'ABCD'[right]}`),
     );
-    if (result.explanation) feedback.append(safeText('div', '', result.explanation));
+    if (result.explanation) answer.append(safeText('div', '', result.explanation));
   } else if (response.error && !response.pending) {
     feedback.textContent = response.error + ' Try again.';
     feedback.classList.add('isError');

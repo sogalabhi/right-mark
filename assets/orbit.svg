@@ -3,6 +3,34 @@
   <path id="glint" d="M0-22Q2-2 17 0Q2 2 0 22Q-3 2-17 0Q-3-2 0-22Z"/>
   <path id="star" d="M252 102 287 36Q299 12 315 34L357 98 426 105Q454 108 437 130L392 187 410 252Q416 278 390 270L315 239 251 277Q226 291 229 261L237 191 181 142Q160 122 190 116Z"/>
  </defs>
+ <style>
+  .expression, .portrait { display:none }
+  .mood:target ~ .scene .heroOnly { display:none }
+  .mood:target ~ .scene .portrait { display:inline }
+  .mood:target ~ .scene .head { transform:translate(-111px, 8px) scale(1.36) }
+  #sad:target ~ .scene .sad, #thinking:target ~ .scene .thinking,
+  #hopeful:target ~ .scene .hopeful, #happy:target ~ .scene .happy,
+  #excited:target ~ .scene .excited, #amazed:target ~ .scene .amazed,
+  #perfect:target ~ .scene .perfect { display:inline }
+  @media (prefers-reduced-motion:no-preference) {
+   .scene { animation:float 4s ease-in-out infinite }
+   .mood:target ~ .scene { animation:none }
+   .eyes { transform-origin:320px 143px; animation:blink 4.8s infinite }
+   .wave { transform-origin:451px 141px; animation:wave 6s ease-in-out infinite }
+   .pencil { transform-origin:198px 282px; animation:tilt 4s ease-in-out infinite }
+   .glints { animation:shine 2s ease-in-out infinite alternate }
+   @keyframes float { 50% { transform:translateY(12px) } }
+   @keyframes blink { 0%,44%,48%,100% {transform:scaleY(1)} 46% {transform:scaleY(.07)} }
+   @keyframes wave { 0%,20%,100% {transform:rotate(0)} 5%,15% {transform:rotate(14deg)} 10% {transform:rotate(-9deg)} }
+   @keyframes tilt { 50% {transform:rotate(-3deg)} }
+   @keyframes shine { to {opacity:.38} }
+  }
+ </style>
+ <!-- URL fragments select a portrait for feedback. The default is the full hero. -->
+ <g id="sad" class="mood"/><g id="thinking" class="mood"/><g id="hopeful" class="mood"/>
+ <g id="happy" class="mood"/><g id="excited" class="mood"/><g id="amazed" class="mood"/><g id="perfect" class="mood"/>
+ <g class="scene">
+ <g class="heroOnly">
  <!-- Pen marks and speed lines -->
  <g stroke="white" stroke-width="3.2">
   <path stroke-dasharray="7 10" d="M5 218C84 203 106 125 65 138C20 152 95 207 125 104"/>
@@ -14,7 +42,7 @@
   <use href="#glint" transform="translate(210 35) scale(.59)"/>
   <path d="M373 59l10-24m3 31 22-16m-12 29 19-4M138 229l-19-6m17 20-31 2"/>
  </g>
- <g stroke="none" fill="#ffdc4c">
+ <g class="glints" stroke="none" fill="#ffdc4c">
   <use href="#glint" transform="translate(76 249) rotate(9) scale(.89)"/>
   <use href="#glint" transform="translate(530 57) rotate(12) scale(1.12)"/>
   <use href="#glint" transform="translate(367 369) scale(.78)"/>
@@ -38,11 +66,15 @@
  </g>
  <!-- Right arm and glove -->
  <path stroke-width="17" d="M379 174Q434 199 455 136"/>
+ <g class="wave">
  <g transform="translate(451 141) rotate(24)">
   <path fill="white" d="M-20-9C-37-15-43-32-37-41Q-34-48-25-47L-38-71C-46-89-26-96-18-79L-3-53 0-90C2-109 23-104 21-87L17-45C34-43 34-27 23-13L12-4Z"/>
   <path d="M17-45C-4-52-9-36 10-33Q-1-28 5-19M-25-47Q-5-49-7-37T-24-31M-18-30Q-10-26-11-18" stroke-width="3.6"/>
   <rect x="-23" y="-12" width="40" height="16" rx="8" fill="white"/>
  </g>
+ </g>
+ </g>
+ <g class="head">
  <!-- Headphones, star and expression -->
  <g transform="rotate(-10 300 160)">
   <path d="M188 164C175-1 412-20 416 152" stroke-width="22"/>
@@ -52,21 +84,66 @@
   <path fill="#ffdb39" stroke="none" d="M252 104 289 37Q299 16 313 35L356 100 425 107Q439 109 440 114L378 182 399 249Q404 263 388 257L313 222 243 265Q229 270 232 255L240 191 182 140Q165 124 191 118Z"/>
   <use href="#star"/>
   <path d="m276 84 21-40m-29 55 2-5" stroke="#fff598" stroke-width="7"/>
-  <g fill="#101d42" stroke="none">
+  <g stroke="none">   <ellipse fill="#ff8d58" cx="264" cy="171" rx="16" ry="8"/><ellipse fill="#ff8d58" cx="379" cy="166" rx="14" ry="8"/></g>
+  <g class="heroOnly">
+  <g class="eyes" fill="#101d42" stroke="none">
    <ellipse cx="289" cy="143" rx="11" ry="24"/><ellipse cx="354" cy="141" rx="11" ry="24"/>
    <circle cx="292" cy="133" r="4.5" fill="white"/><circle cx="357" cy="131" r="4.5" fill="white"/>
-   <ellipse fill="#ff8d58" cx="264" cy="171" rx="16" ry="8"/><ellipse fill="#ff8d58" cx="379" cy="166" rx="14" ry="8"/>
+
   </g>
   <path d="M279 110q8-10 19-5m45-1q9-8 19 1" stroke-width="5"/>
   <path fill="#101d42" d="M296 173Q321 183 348 171C346 205 315 222 296 173Z"/>
   <path fill="#ff7567" d="M308 195Q319 181 338 194Q323 211 308 195" stroke-width="3"/>
   <path d="M291 177q1-6 8-8m45-2q7 1 9 7" stroke-width="3.5"/>
+  </g>
+  <g class="portrait" stroke-width="7">
+   <g class="expression sad">
+    <path d="M272 125q18 2 26-14m45 0q9 15 26 14M277 146q12 10 23 0m42 0q13 10 23 0M303 192q17-21 36 0"/>
+    <path fill="#8dccff" stroke-width="4" d="M281 158q-21 25 0 26q19-2 0-26Z"/>
+   </g>
+   <g class="expression thinking">
+    <path d="M273 115q9-12 24-10m45 11 22 4M307 188q18-12 28-6"/>
+    <path stroke-width="18" d="M293 137v14m65-11v12"/>
+   </g>
+   <g class="expression hopeful">
+    <path d="M275 114q14 0 21-9m49 0q8 8 21 9M304 180q16 16 34-1"/>
+    <path stroke-width="19" d="M289 135v16m64-16v16"/>
+   </g>
+   <g class="expression happy">
+    <path d="M274 149q14-32 29 0m35 0q14-32 29 0M296 174q24 36 50 0"/>
+   </g>
+   <g class="expression excited">
+    <path d="m275 128 24 15-24 10m92-25-24 15 24 10"/>
+   </g>
+   <g class="expression amazed">
+    <path fill="#101d42" stroke="none" d="m289 111 8 19 21 2-16 14 5 20-18-11-18 11 5-20-16-14 21-2Zm65 0 8 19 21 2-16 14 5 20-18-11-18 11 5-20-16-14 21-2Z"/>
+    <ellipse cx="321" cy="188" rx="12" ry="15" fill="#101d42"/>
+   </g>
+   <g class="expression perfect">
+    <path fill="#ffae2a" stroke-width="5" d="m261 43 25 13 14-29 16 29 25-13-7 42h-66Z"/>
+    <path d="M271 73h60" stroke="#fff490"/>
+    <path fill="#101d42" d="M259 127h124m-120 0h49q-2 37-28 32-20-1-21-32Zm67 0h49q-2 37-28 32-20-1-21-32Z"/>
+    <path stroke="white" stroke-width="5" d="m284 134-8 10m76-10-8 10"/>
+   </g>
+   <g class="expression excited perfect" stroke-width="4">
+    <path fill="#101d42" d="M291 172q31 7 60 0c-2 49-55 49-60 0Z"/>
+    <path fill="#ff7567" d="M302 197q19-18 38 0-19 20-38 0Z"/>
+   </g>
+  </g>
   <rect x="179" y="123" width="64" height="83" rx="30" fill="#112253"/>
   <rect x="172" y="122" width="55" height="81" rx="27" fill="#4075fd"/>
   <rect x="174" y="131" width="38" height="61" rx="19" fill="#8dccff" stroke-width="3.5"/>
   <path fill="#fff" stroke="none" d="m196 139-17 24h10l-2 16 16-24h-10Z"/>
  </g>
+ </g>
+ <g class="expression excited amazed perfect" fill="#ffdc46" stroke-width="5">
+  <use href="#glint" transform="translate(88 82) scale(1.6)"/>
+  <use href="#glint" transform="translate(535 271) scale(1.5)"/>
+  <path d="m505 85 20-30m-4 55 39-13M82 312l-23 22" stroke="#4075fd" stroke-width="13"/>
+ </g>
+ <g class="heroOnly">
  <!-- The pencil -->
+ <g class="pencil">
  <g transform="translate(312 272) rotate(-16)">
   <rect x="-225" y="-30" width="101" height="60" rx="16" fill="#ff7883"/>
   <path stroke="#ffb5b2" stroke-width="7" d="M-211-16h32"/>
@@ -80,6 +157,7 @@
   <rect x="-180" y="-31" width="39" height="62" rx="4" fill="#d4e6ff"/>
   <path d="M-171-28v56m20-56v56" stroke-width="3"/>
   <path d="M-112 0h24m10 0h5" stroke="white" stroke-width="5"/>
+ </g>
  </g>
  <!-- Near arm -->
  <path d="M217 204Q152 245 205 285" stroke-width="18"/>
@@ -99,5 +177,7 @@
   <path d="m18-24 12 5m-16 5 12 5" stroke-width="5" stroke="white"/>
   <path fill="white" d="M53-53Q62-65 72-53Q83-23 70 30Q66 42 49 34Q58 0 53-53Z"/>
   <path d="m68-35 1 12m-3 28-2 14" stroke-width="3"/>
+ </g>
+ </g>
  </g>
 </svg>

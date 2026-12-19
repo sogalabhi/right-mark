@@ -80,3 +80,24 @@
 .mcqChoice:is(.rightChoice,.wrongChoice):has(input:checked){background:var(--tint);border-color:var(--tone);box-shadow:none}
 .reviewFilters [aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
 @media screen{.filteredReview{display:none}}
+
+/* Marky reactions share the hero illustration. Keep the score visible throughout. */
+.markyPortrait{display:block;flex:none;width:clamp(78px,17vw,148px);aspect-ratio:610/420}
+#practiceFeedback:has(.markyPortrait),.scoreReaction{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
+#practiceFeedback .markyPortrait{width:clamp(60px,12vw,84px);margin-inline:-8px}
+.scoreReaction{justify-content:center;background:var(--info-bg);border-radius:16px;padding:20px 12px;margin:14px 0;color:var(--navy)}
+.scoreReaction strong{font:700 clamp(16px,2vw,21px)/1.35 var(--heading)}
+.scoreReaction p{margin:6px 0 0}
+#examRunner.evaluated .scoreReaction .resultScore{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:clamp(24px,5vw,36px);margin:6px 0 0;text-align:left}
+.resultScore span{font:700 16px var(--body);color:var(--navy);background:var(--yellow);border-radius:20px;padding:4px 11px}
+@media(prefers-reduced-motion:no-preference){
+ .markyPortrait{animation:markyNod .7s ease-in-out}
+ .markyPortrait[data-mood=sad]{animation-duration:1.6s}
+ .markyPortrait:is([data-mood=thinking],[data-mood=hopeful]){animation-name:markyTilt}
+ .markyPortrait:is([data-mood=excited],[data-mood=amazed],[data-mood=perfect]){animation:markyJump .65s ease-out}
+ .markyPortrait[data-mood=perfect]{animation-iteration-count:2}
+ @keyframes markyNod{45%{transform:translateY(6px) rotate(-6deg)}}
+ @keyframes markyTilt{45%{transform:rotate(13deg)}}
+ @keyframes markyJump{35%{transform:translateY(-12px) rotate(9deg)}70%{transform:translateY(2px) rotate(-4deg)}}
+}
+@media print{.scoreReaction{background:none;padding:0}.resultScore span{background:none}}

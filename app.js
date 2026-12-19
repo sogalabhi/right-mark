@@ -724,10 +724,11 @@ async function submitOnlineExam(autoSubmit) {
   host.classList.add('evaluated');
   host.appendChild(safeText('h3','',exam.title));
   if($('tests').classList.contains('active'))host.scrollIntoView({block:'start'});
-  if (result && result.score !== undefined && result.total_marks !== undefined && result.percentage !== undefined) {
+  if (result && result.score != null && result.total_marks != null && result.percentage != null && Number.isFinite(Number(result.percentage))) {
     const score = safeText('h2','',`${result.score} / ${result.total_marks}`);
     score.classList.add('resultScore');
-    host.append(score,safeText('h3','',`${result.percentage}%`));
+    score.append(safeText('span','',`${result.percentage}%`));
+    host.append(scoreReaction(Number(result.percentage), score));
   } else {
     host.appendChild(safeText('p','notice','Your submission is saved. The result details are unavailable here; check My Results.'));
   }

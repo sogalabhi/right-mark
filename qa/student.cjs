@@ -116,6 +116,13 @@ const assert = require('node:assert/strict');
         );
       }
     }
+    await widths();
+    assert.deepEqual(
+      await p.evaluate(() => [0, 20, 21, 41, 61, 76, 90, 99.99, 100].map((value) =>
+        scoreReaction(value, document.createElement('p')).querySelector('img').dataset.mood,
+      )),
+      ['sad', 'sad', 'thinking', 'hopeful', 'happy', 'excited', 'amazed', 'amazed', 'perfect'],
+    );
     await p.click('.desktop [data-page=practice]');
     await p.selectOption('#practiceExamSelect', 'test');
     await p.waitForSelector('.mcqCard');
@@ -124,6 +131,7 @@ const assert = require('node:assert/strict');
     assert.equal(await p.locator('input:checked').first().inputValue(), '1');
     await button('Check answer').click();
     await p.waitForSelector('#practiceFeedback.isSuccess');
+    assert(await p.isVisible('#practiceFeedback [data-mood=excited]'));
     await widths();
     await button('Next').click();
     await select(0);
@@ -135,6 +143,7 @@ const assert = require('node:assert/strict');
     assert.equal(await p.locator('input:checked').first().inputValue(), '0');
     await button('Check answer').click();
     await p.waitForSelector('#practiceFeedback.isError');
+    assert(await p.isVisible('#practiceFeedback [data-mood=thinking]'));
     await p.setViewportSize({ width: 375, height: 812 });
     await jump(12);
     await button('Next unchecked').click();
@@ -147,6 +156,7 @@ const assert = require('node:assert/strict');
     }
     await button('See summary').click();
     assert.match(await p.innerText('#practiceQuestionHost'), /11 of 12 correct/);
+    assert(await p.isVisible('#practiceQuestionHost [data-mood=amazed]'));
     await button('Review questions').click();
     assert(await p.isVisible('#practiceFeedback.isSuccess'));
     await p.evaluate(() => showPage('tests'));
@@ -178,6 +188,12 @@ const assert = require('node:assert/strict');
     await button('Submit now').click();
     await p.waitForSelector('.reviewFeedback');
     assert.equal(await p.evaluate(() => submissions[0].p_answers[1].selected_option), null);
+    assert(await p.isVisible('#examRunner [data-mood=sad]'));
+    await widths();
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await p.locator('#examRunner .markyPortrait').evaluate(
+      (el) => getComputedStyle(el).animationName,
+    ), 'none');
     await button('Skipped (11)').click();
     assert.equal(await p.locator('#examRunner .examQuestion:visible').count(), 11);
     await button('Correct (1)').click();
@@ -191,6 +207,7 @@ const assert = require('node:assert/strict');
       refreshOnlineTimer();
     });
     await p.waitForSelector('#examAlert.isError');
+    assert.equal(await p.locator('#examRunner .markyPortrait').count(), 0);
     assert(!(await p.isVisible('.submitDialog')));
     assert(await p.locator('#liveQuestion').evaluate((el) => el.inert));
     await p.evaluate(() => refreshOnlineTimer());
