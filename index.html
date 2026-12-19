@@ -140,14 +140,14 @@
   <label class="label" for="classCourse">Class / Course</label>
   <input id="classCourse" class="field" type="text" placeholder="e.g. 10th Standard, B.A., M.A."> </div>
   <label class="label" for="email">Email address</label>
-  <input id="email" class="field" type="email" autocomplete="email" placeholder="Enter your email">
+  <input id="email" required class="field" type="email" autocomplete="email" placeholder="Enter your email">
   <label class="label" for="password">Password</label>
-  <div class="passwordField"><input id="password" class="field" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button type="button" class="passwordToggle" data-password="password" aria-label="Show password" aria-pressed="false">Show</button></div>
+  <div class="passwordField"><input id="password" required class="field" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button type="button" class="passwordToggle" data-password="password" aria-label="Show password" aria-pressed="false">Show</button></div>
   <div id="confirmWrap" class="hidden">
   <label class="label" for="confirm">Confirm password</label>
   <div class="passwordField"><input id="confirm" autocomplete="new-password" class="field" type="password" placeholder="Re-enter password"><button type="button" class="passwordToggle" data-password="confirm" aria-label="Show confirmation password" aria-pressed="false">Show</button></div></div>
   <div id="newPasswordWrap" class="hidden"><label class="label" for="newPassword">New password</label><div class="passwordField"><input id="newPassword" class="field" type="password" autocomplete="new-password" minlength="6"><button type="button" class="passwordToggle" data-password="newPassword" aria-label="Show new password" aria-pressed="false">Show</button></div><label class="label" for="newPasswordConfirm">Confirm new password</label><input id="newPasswordConfirm" class="field" type="password" autocomplete="new-password" minlength="6"><button id="saveNewPassword" class="primary" type="button">Save new password</button></div>
-  <button id="authButton" class="primary auth-submit" type="submit">Login</button>
+  <button id="authButton" disabled class="primary auth-submit" type="submit">Login</button>
   <button id="resetPasswordButton" class="outline auth-reset" type="button" onclick="resetPassword()">Forgot password?</button>
   </form><div id="accountMessage" role="status" aria-live="polite" class="status">Enter your account details.</div></div></section>
   <section id="practice" class="page">
@@ -266,6 +266,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="app-config.js"></script>
 <script src="core.js?v=c76577d7da"></script>
-<script src="app.js?v=54523570b2"></script>
+<script src="app.js?v=011fb5e94d"></script>
 </body>
 </html>

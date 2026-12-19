@@ -180,7 +180,9 @@ async function saveRecoveredPassword() {
   }
 }
 document.addEventListener('DOMContentLoaded', () => {
+  // A native GET would reload /? if a script is stale or delayed.
   $('authForm').addEventListener('submit', e => { e.preventDefault(); authenticate(); });
+  $('authButton').disabled = !sb;
   $('saveNewPassword').addEventListener('click', saveRecoveredPassword);
   document.querySelectorAll('[data-password]').forEach(button => button.addEventListener('click', () => {
     const input = $(button.dataset.password);
