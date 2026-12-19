@@ -101,3 +101,18 @@
  @keyframes markyJump{35%{transform:translateY(-12px) rotate(9deg)}70%{transform:translateY(2px) rotate(-4deg)}}
 }
 @media print{.scoreReaction{background:none;padding:0}.resultScore span{background:none}}
+
+.streak{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:14px;background:var(--yellow);color:var(--navy);font-size:14px;font-weight:bold}
+.glowing{filter:drop-shadow(0 0 5px #ffc31f)}
+.onFire{filter:drop-shadow(0 -4px 4px #ff8420) drop-shadow(0 -3px 5px #ffcc3d)}
+.scoreReaction.personalBest{background:linear-gradient(110deg,#fff1b5,#fff9df);box-shadow:inset 0 0 0 1px #ffdc46}
+.scoreReaction.personalBest .markyPortrait{filter:drop-shadow(0 4px 6px #efa82080)}
+.scoreReaction .progressNote{font-size:15px;color:var(--secondary)}
+:is(.notice,.status):has(>.markyPortrait){display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+:is(.notice,.status)>.markyPortrait{width:60px}
+@media(prefers-reduced-motion:no-preference){
+ .markyPortrait.markyLoading{animation:markyTilt .75s ease-in-out infinite alternate}
+ .markyPortrait.markyWaiting{animation:markyNod 1.4s ease-in-out 2}
+ .markyPortrait[data-mood=cool]{animation:markyTilt .6s ease-in-out}
+ .personalBest .markyPortrait{animation:markyJump .7s ease-out 2}
+}

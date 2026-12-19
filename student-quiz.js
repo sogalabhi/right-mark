@@ -1,39 +1,4 @@
 'use strict';
-
-const markyReactions = [
-  [-Infinity, 'sad', 'Tough round. Let’s review one question at a time.'],
-  [21, 'thinking', 'Let’s look at the tricky ones together.'],
-  [41, 'hopeful', 'You’re getting there!'],
-  [61, 'happy', 'Nice work! Keep going.'],
-  [76, 'excited', 'Great work! High five!'],
-  [90, 'amazed', 'Wow, so close to perfect!'],
-  [100, 'perfect', 'Perfect! Every mark counts.'],
-];
-
-function markyPortrait(mood) {
-  const image = document.createElement('img');
-  image.className = 'markyPortrait no-print';
-  image.alt = '';
-  const artwork = document.querySelector('.mascot').src;
-  image.src = artwork + '#' + mood;
-  if (mood === 'sad') {
-    image.addEventListener('animationend', () => {
-      image.src = artwork + '#hopeful';
-    }, { once: true });
-  }
-  image.dataset.mood = mood;
-  return image;
-}
-
-function scoreReaction(percentage, score) {
-  const [, mood, message] = markyReactions.findLast(([limit]) => percentage >= limit);
-  const panel = safeText('div', 'scoreReaction', '');
-  const details = safeText('div', '', '');
-  details.append(safeText('strong', 'no-print', message), score);
-  panel.append(markyPortrait(mood), details);
-  return panel;
-}
-
 // A shared, keyboard-accessible answer group for practice and timed questions.
 function questionCard(q, index, total, name, selected, onSelect) {
   const card = document.createElement('section');
@@ -64,6 +29,16 @@ function questionCard(q, index, total, name, selected, onSelect) {
 }
 
 const practiceResponses = new Map();
+let practiceSequence = 0;
+
+// Record check order separately from question order and network completion order.
+function streakAt(response) {
+  const answers = [...practiceResponses.values()]
+    .filter(item => item.order <= response.order && (item.result || item.pending))
+    .sort((a, b) => b.order - a.order);
+  const stop = answers.findIndex(item => !item.result?.is_correct);
+  return stop < 0 ? answers.length : stop;
+}
 function jumpToQuestion(card) {
   card.querySelector('h3').focus({ preventScroll: true });
   $('practiceQuestionHost').scrollIntoView({ block: 'start' });
@@ -166,6 +141,7 @@ function renderPracticeQuestion(index = 0, focus = false) {
     'Check answer',
     async () => {
       if (response.result || response.pending || response.choice === undefined) return;
+      response.order = ++practiceSequence;
       response.pending = true;
       const request = practiceCheckRequest;
       setBusy(true);
@@ -231,10 +207,14 @@ function renderPracticeQuestion(index = 0, focus = false) {
     });
     feedback.classList.add(result.is_correct ? 'isSuccess' : 'isError');
     const answer = safeText('section', '', '');
-    feedback.append(markyPortrait(result.is_correct ? 'excited' : 'thinking'), answer);
+    const streak = result.is_correct ? streakAt(response) : 0;
+    feedback.append(practicePortrait(streak), answer);
     answer.append(
       safeText('strong', '', result.is_correct ? 'Correct!' : `Correct answer · ${'ABCD'[right]}`),
     );
+    if (streak >= 3) {
+      answer.append(safeText('span', 'streak', streak + ' in a row' + (streak >= 10 ? ' 🔥' : '!')));
+    }
     if (result.explanation) answer.append(safeText('div', '', result.explanation));
   } else if (response.error && !response.pending) {
     feedback.textContent = response.error + ' Try again.';

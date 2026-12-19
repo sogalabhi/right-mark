@@ -243,6 +243,7 @@ async function onSession(u, request) {
     return;
   }
   $('dashMessage').textContent = 'Loading your account information…';
+  markyStatus('dashMessage', 'loading');
   $('profileEmail').textContent = u.email || '—';
   $('profileName').textContent = u.user_metadata?.full_name || 'Not added yet';
   $('profileRole').textContent = 'Student';
@@ -262,7 +263,9 @@ async function onSession(u, request) {
       }
       recordOpened();
       loadStudyMaterials();
-      $('dashMessage').textContent = 'Your account is connected successfully.';
+      const firstName = (p.data.full_name || u.user_metadata?.full_name || '').trim().split(/\s+/)[0];
+      $('dashMessage').textContent = firstName ? 'Welcome, ' + firstName + '! Ready to practise?' : 'Welcome! Ready to practise?';
+      markyStatus('dashMessage', 'welcome');
       loadDashboardSummary(u.id, request);
     } else {
       adminMode = false;
@@ -337,6 +340,7 @@ async function loadStudyMaterials() {
     return;
   }
   $('materialsMessage').textContent = 'Loading study materials…';
+  markyStatus('materialsMessage', 'loading');
   $('materialsList').innerHTML = '';
   try {
     const {
@@ -349,6 +353,7 @@ async function loadStudyMaterials() {
     if (error) throw error;
     const rows = (data || []).filter(item => item.is_published);
     $('materialsMessage').textContent = rows.length ? `${rows.length} study material(s) available.` : 'No published study materials are available yet.';
+    if (!rows.length) markyStatus('materialsMessage', 'empty');
     for (const item of rows) {
       const card = document.createElement('article');
       card.className = 'materialCard';
@@ -425,6 +430,7 @@ async function loadPracticeExams(subject = '') {
   // The subject only needs to survive sign-in, so drop it once a student is signed in.
   clearPendingPracticeSubject();
   practiceMessage('Loading published question banks…');
+  markyStatus('practiceMessage', 'loading');
   try {
     const {
       data,
@@ -451,6 +457,7 @@ async function loadPracticeExams(subject = '') {
       return;
     }
     practiceMessage(data?.length ? `${data.length} published question bank(s) available.` : 'No published question banks yet. The administrator must publish the chapter banks first.');
+    if(!data?.length) markyStatus('practiceMessage', 'empty');
     if(!data?.length)appendAction(host,'Check again',()=>loadPracticeExams(subject));
   } catch (e) {
     if (request !== practiceLoadRequest) return;
@@ -475,6 +482,7 @@ async function startPracticeBank(examId) {
   }
   try {
     practiceMessage('Loading questions…');
+    markyStatus('practiceMessage', 'loading');
     const {
       data,
       error
@@ -535,6 +543,7 @@ async function loadOnlineTests() {
     return;
   }
   testMessage('Loading published examinations…');
+  markyStatus('testsMessage', 'loading');
   host.innerHTML = '';
   try {
     const {
@@ -547,6 +556,7 @@ async function loadOnlineTests() {
     if (error) throw error;
     if (!data?.length) {
       testMessage(liveExamMessage() || 'No examinations have been published yet. Please check again later.');
+      markyStatus('testsMessage', 'empty');
       appendAction(host,'Check again',()=>loadOnlineTests());
       return;
     }
@@ -681,6 +691,7 @@ async function submitOnlineExam(autoSubmit) {
   lockExamInputs(true);
   $('examAlert').classList.remove('isError');
   $('examAlert').textContent='Submitting your answers…';
+  markyStatus('examAlert', 'loading');
   const submitButton = $('submitPaper');
   if (submitButton) submitButton.disabled = true;
   const exam = activeOnlineExam;
@@ -744,7 +755,9 @@ async function submitOnlineExam(autoSubmit) {
       let course = user.user_metadata?.class_course || 'Not provided';
       const {data:profile} = await sb.from('profiles').select('full_name,mobile_number,school_college_address,class_course').eq('id',user.id).maybeSingle();
       if (profile) { studentName=profile.full_name||studentName; mobile=profile.mobile_number||mobile; school=profile.school_college_address||school; course=profile.class_course||course; }
-      const {data:attempts,error} = await sb.from('attempts').select('id,created_at').eq('student_id',user.id).eq('exam_id',exam.id).order('created_at',{ascending:true});
+      const {data:attempts,error} = await sb.from('attempts').select('id,created_at,percentage').eq('student_id',user.id).eq('exam_id',exam.id).order('created_at',{ascending:true});
+      if (reviewVersion !== examLoadRequest) return;
+      if (!error) celebrateProgress(host.querySelector('.scoreReaction'), Number(result?.percentage), attempts);
       const attempt = error ? 'Not available' : String((attempts||[]).length);
       const identity = safeText('p','small',`Student: ${studentName} • Mobile: ${mobile} • School: ${school} • Class / Course: ${course} • Attempt: ${attempt} • Date: ${new Date().toLocaleDateString()}`);
       if(reviewVersion!==examLoadRequest)return;
@@ -800,11 +813,12 @@ async function loadOnlineResults() {
   host.replaceChildren(); summary.replaceChildren(); summary.hidden=true;
   if(!user){resultMessage('Please log in to view your examination results.',true);return;}
   resultMessage('Loading your results…');
+  markyStatus('resultsMessage', 'loading');
   try {
     const {data,error}=await sb.from('attempts').select('id,exam_id,score,total_marks,percentage,created_at,exams(title)').eq('student_id',user.id).order('created_at',{ascending:true});
     if(request!==resultsLoadRequest || currentUserId && currentUserId!==user.id)return;
     if(error)throw error;
-    if(!data?.length){resultMessage('No online examinations attempted yet. Your saved results will appear here.');return;}
+    if(!data?.length){resultMessage('No online examinations attempted yet. Your saved results will appear here.');markyStatus('resultsMessage', 'empty');return;}
     const counts=new Map();
     const rows=data.map(attempt=>{const number=(counts.get(attempt.exam_id)||0)+1;counts.set(attempt.exam_id,number);return {...attempt,attemptNumber:number};}).reverse();
     const percentages=data.map(a=>Number(a.percentage)||0);

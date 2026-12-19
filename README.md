@@ -27,6 +27,7 @@ To use the real integration, add the existing app-config.js beside index.html. T
 - navigation.js handles routing and responsive menus on all three pages, and the subject switcher.
 - core.js creates the Supabase client and tracks the session on all three pages.
 - app.js contains the student workflows and records student activity.
+- student-quiz.js handles the question workspace and practice streaks. marky.js selects reactions from assets/orbit.svg. The marky-*.gif files are standalone previews and are never loaded by the site.
 - admin-core.js checks the administrator role and holds helpers shared by admin.html and analytics.html.
 - admin.js, admin-exams.js and admin-reports.js run admin.html. admin-analytics.js runs analytics.html.
 - database/analytics.sql adds the student_activity table and the two functions that analytics needs. Run it once in the Supabase SQL Editor.

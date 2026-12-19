@@ -11,7 +11,7 @@
   #sad:target ~ .scene .sad, #thinking:target ~ .scene .thinking,
   #hopeful:target ~ .scene .hopeful, #happy:target ~ .scene .happy,
   #excited:target ~ .scene .excited, #amazed:target ~ .scene .amazed,
-  #perfect:target ~ .scene .perfect { display:inline }
+  #cool:target ~ .scene .cool, #perfect:target ~ .scene .perfect { display:inline }
   @media (prefers-reduced-motion:no-preference) {
    .scene { animation:float 4s ease-in-out infinite }
    .mood:target ~ .scene { animation:none }
@@ -28,7 +28,7 @@
  </style>
  <!-- URL fragments select a portrait for feedback. The default is the full hero. -->
  <g id="sad" class="mood"/><g id="thinking" class="mood"/><g id="hopeful" class="mood"/>
- <g id="happy" class="mood"/><g id="excited" class="mood"/><g id="amazed" class="mood"/><g id="perfect" class="mood"/>
+ <g id="happy" class="mood"/><g id="excited" class="mood"/><g id="amazed" class="mood"/><g id="cool" class="mood"/><g id="perfect" class="mood"/>
  <g class="scene">
  <g class="heroOnly">
  <!-- Pen marks and speed lines -->
@@ -122,10 +122,12 @@
    <g class="expression perfect">
     <path fill="#ffae2a" stroke-width="5" d="m261 43 25 13 14-29 16 29 25-13-7 42h-66Z"/>
     <path d="M271 73h60" stroke="#fff490"/>
+   </g>
+   <g class="expression perfect cool">
     <path fill="#101d42" d="M259 127h124m-120 0h49q-2 37-28 32-20-1-21-32Zm67 0h49q-2 37-28 32-20-1-21-32Z"/>
     <path stroke="white" stroke-width="5" d="m284 134-8 10m76-10-8 10"/>
    </g>
-   <g class="expression excited perfect" stroke-width="4">
+   <g class="expression excited perfect cool" stroke-width="4">
     <path fill="#101d42" d="M291 172q31 7 60 0c-2 49-55 49-60 0Z"/>
     <path fill="#ff7567" d="M302 197q19-18 38 0-19 20-38 0Z"/>
    </g>

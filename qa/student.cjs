@@ -70,7 +70,7 @@ const assert = require('node:assert/strict');
           },
           from(table) {
             let one = false;
-            const data = { exams: [exam], questions, profiles: [{ role: 'student' }] }[table] || [];
+            const data = { exams: [exam], questions, profiles: [{ role: 'student', full_name: 'Maya Rao' }], attempts: window.historyRows || [] }[table] || [];
             return {
               select() {
                 return this;
@@ -123,6 +123,14 @@ const assert = require('node:assert/strict');
       )),
       ['sad', 'sad', 'thinking', 'hopeful', 'happy', 'excited', 'amazed', 'amazed', 'perfect'],
     );
+    await p.click('#greetMarky');
+    assert.match(await p.innerText('#markyGreeting'), /Marky/);
+    await p.keyboard.press('Enter');
+    await p.keyboard.press('Enter');
+    assert.match(await p.innerText('#markyGreeting'), /dizzy/);
+    assert.match(await p.textContent('#dashMessage'), /Welcome, Maya!/);
+    await p.evaluate(() => loadOnlineResults());
+    assert.equal(await p.locator('#resultsMessage .markyWaiting').count(), 1);
     await p.click('.desktop [data-page=practice]');
     await p.selectOption('#practiceExamSelect', 'test');
     await p.waitForSelector('.mcqCard');
@@ -152,6 +160,12 @@ const assert = require('node:assert/strict');
       await select(1);
       await button('Check answer').click();
       await p.waitForSelector('#practiceFeedback.isSuccess');
+      const streak = index - 1;
+      if (streak < 3) assert.equal(await p.locator('.streak').count(), 0);
+      else assert.match(await p.innerText('.streak'), new RegExp(streak + ' in a row'));
+      if (streak === 3) assert(await p.isVisible('#practiceFeedback .glowing'));
+      if (streak === 5) assert(await p.isVisible('#practiceFeedback [data-mood=cool]'));
+      if (streak === 10) assert(await p.isVisible('#practiceFeedback .onFire'));
       if (index < 11) await button('Next').click();
     }
     await button('See summary').click();
@@ -185,10 +199,14 @@ const assert = require('node:assert/strict');
     });
     assert.equal(await p.locator('#liveQuestion input:checked').inputValue(), '1');
     await button('Submit exam').click();
+    await p.evaluate(() => {
+      window.historyRows = [{ exam_id: 'test', percentage: 8.33, created_at: '2026-01-01' }];
+    });
     await button('Submit now').click();
     await p.waitForSelector('.reviewFeedback');
     assert.equal(await p.evaluate(() => submissions[0].p_answers[1].selected_option), null);
     assert(await p.isVisible('#examRunner [data-mood=sad]'));
+    assert.match(await p.innerText('#examRunner .progressNote'), /First attempt/);
     await widths();
     await p.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await p.locator('#examRunner .markyPortrait').evaluate(
@@ -212,9 +230,15 @@ const assert = require('node:assert/strict');
     assert(await p.locator('#liveQuestion').evaluate((el) => el.inert));
     await p.evaluate(() => refreshOnlineTimer());
     assert.equal(await p.evaluate(() => submissions.length), 2);
-    await p.evaluate(() => (window.failSave = false));
+    await p.evaluate(() => {
+      window.failSave = false;
+      window.historyRows.unshift({ exam_id: 'test', percentage: 0, created_at: '2025-12-31' });
+    });
     await button('Retry submission').click();
     await p.waitForSelector('.reviewFeedback');
+    assert(await p.isVisible('#examRunner .personalBest [data-mood=perfect]'));
+    assert.match(await p.innerText('#examRunner .progressNote'), /Up 8.33 percentage points/);
+    await widths();
     assert.deepEqual(errors, []);
     console.log('Student flows passed');
   } finally {
