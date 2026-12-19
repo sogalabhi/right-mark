@@ -406,6 +406,7 @@ async function adminCreateExam() {
 let adminLoadRequest = 0;
 let adminEditing = null; // The saved question being edited: {id, examId, fields}.
 function adminSelectExam() {
+  resetImport();
   adminResetQuestionForm();
   $('adminQuestionMessage').replaceChildren();
   $('adminPublishMessage').replaceChildren();
@@ -424,18 +425,7 @@ async function adminLoadSelectedExam() {
   info.textContent = 'Loading examination…';
   try {
     await adminRequire();
-    const [{data: ex, error: ee}, {data: questions, error: qe}] = await Promise.all([
-      sb.from('exams').select('title,published,duration_minutes,description,education_level,class_level,subject,chapter').eq('id', id).single(),
-      sb.from('questions').select('id,question_text,option_a,option_b,option_c,option_d,marks,display_order').eq('exam_id', id).order('display_order', {ascending: true})
-    ]);
-    if (ee) throw ee;
-    if (qe) throw qe;
-    let keys = [];
-    if (questions.length) {
-      const {data, error} = await sb.from('answer_keys').select('question_id,correct_option,explanation').in('question_id', questions.map(q => q.id));
-      if (error) throw error;
-      keys = data || [];
-    }
+    const {exam: ex, questions, keys} = await readExamContent(id, () => request === adminLoadRequest);
     if (request !== adminLoadRequest) return;
     displayDraft(ex);
     $('publishControls').hidden = false;
@@ -604,19 +594,10 @@ async function adminSetPublished(published) {
     if (!id) throw new Error('Select an examination first.');
     if (published) {
       if (adminEditing) throw new Error('Save or cancel the question edit before publishing.');
-      const {
-        data: qs,
-        error: qe
-      } = await sb.from('questions').select('id').eq('exam_id', id);
-      if (qe) throw qe;
-      if (!qs.length) throw new Error('Add at least one question first.');
-      const ids = qs.map(q => q.id);
-      const {
-        data: keys,
-        error: ke
-      } = await sb.from('answer_keys').select('question_id').in('question_id', ids);
-      if (ke) throw ke;
-      if ((keys || []).length !== ids.length) throw new Error('Some questions are missing answer keys. Edit the marked questions before publishing.');
+      const {questions, keys} = await readExamContent(id, () => adminMode && $('adminExamSelect').value === id);
+      if (!questions.length) throw new Error('Add at least one question first.');
+      const keyed = new Set(keys.filter(k => k.correct_option != null && [0,1,2,3].includes(Number(k.correct_option))).map(k => k.question_id));
+      if (questions.some(q => !keyed.has(q.id))) throw new Error('Some questions are missing answer keys. Edit the marked questions before publishing.');
     }
     const {data, error} = await sb.from('exams').update({published}).eq('id', id).select('id');
     if (error) throw error;

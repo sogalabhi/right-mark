@@ -309,6 +309,15 @@
     </div>
     <div role="status" class="status" id="draftMessage"></div>
   </details>
+  <details id="bulkDraft">
+    <summary>Import questions from CSV</summary>
+    <p class="small">Use UTF-8 CSV with the template headings. Enter A, B, C or D for the answer and a positive whole number for marks. Leave explanation blank if needed.</p>
+    <a id="csvTemplate" download="right-mark-questions.csv">Download CSV template</a>
+    <label class="label">Question file<input id="csvFile" class="field" type="file" accept=".csv,text/csv"></label>
+    <div id="csvReview" class="manageList" style="max-height:40vh;overflow:auto"></div>
+    <button id="csvImport" class="primary" hidden>Import questions</button>
+    <div id="csvMessage" class="status" role="status"></div>
+  </details>
   <div class="practiceActions"><button id="publishExam" class="gold" onclick="runLocked('adminPanel',()=>adminSetPublished(true))">Publish exam</button>
   <button id="unpublishExam" class="outline" onclick="runLocked('adminPanel',()=>adminSetPublished(false))">Unpublish</button>
   </div>

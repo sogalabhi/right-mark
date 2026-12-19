@@ -34,6 +34,7 @@ async function run() {
       ];
       for (let n = 3; n <= 12; n++)
         exams.push({ id: String(n), title: 'Draft ' + n, subject: 'Science', published: false });
+      window.imported = { questions: [], answer_keys: [] };
       window.supabase = {
         createClient: () => ({
           auth: {
@@ -84,11 +85,27 @@ async function run() {
                   ? students.filter((s) => !id || s.id === id).map((s) => Object.assign(s, update))
                   : { role },
                 exams: id ? exams.find((e) => e.id === id) : exams,
-                questions: [{ id: '1', question_text: 'Question one' }],
-                answer_keys: [{ question_id: '1', correct_option: 1 }],
+                questions: [
+                  {
+                    id: '1',
+                    question_text: 'Question one',
+                    display_order: 1,
+                    option_a: 'One',
+                    option_b: 'Two',
+                    option_c: 'Three',
+                    option_d: 'Four',
+                    marks: 1,
+                  },
+                  ...imported.questions,
+                ],
+                answer_keys: [{ question_id: '1', correct_option: 1 }, ...imported.answer_keys],
                 study_materials: [{ title: 'Draft notes', is_published: false }],
               })[table] || [];
             return {
+              insert(rows) {
+                update = rows;
+                return this;
+              },
               delete() {
                 update = 'remove';
                 return this;
@@ -127,6 +144,11 @@ async function run() {
                 return this;
               },
               then(cb) {
+                if (Array.isArray(update)) {
+                  const rows = update.map((r, i) => ({ ...r, id: 'new' + i }));
+                  imported[table].push(...rows);
+                  return cb({ data: rows.reverse() });
+                }
                 if (table === 'attempts' && id === '3') return cb({ count: 0 });
                 if (table === 'exams' && update === 'remove')
                   return cb({
@@ -223,6 +245,36 @@ async function run() {
     await p.click('#publishExam');
     await p.waitForSelector('#adminPublishMessage.isError');
     assert(await p.isVisible('#questionEditor'));
+    await p.click('#bulkDraft summary');
+    const csv = (rows) =>
+      p.setInputFiles('#csvFile', {
+        name: 'test.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(
+          'question,option_a,option_b,option_c,option_d,answer,marks,explanation\r\n' + rows,
+        ),
+      });
+    await csv('Bad,a,b,c,d,E,1,');
+    await p.waitForSelector('#csvMessage.isError:not(:empty)');
+    assert(!(await p.isVisible('#csvImport')));
+    const valid = '"Question, two",A,B,C,D,A,2,"line 1\nline 2"\r\nQuestion three,a,b,c,d,D,1,';
+    await csv(valid);
+    await p.waitForSelector('#csvImport');
+    assert.equal(await p.locator('#csvReview .manageRow').count(), 2);
+    await p.click('#csvImport');
+    await p.waitForSelector('#adminPublishMessage.isSuccess');
+    assert.deepEqual(
+      await p.evaluate(() => imported.answer_keys.map((k) => [k.question_id, k.correct_option])),
+      [
+        ['new0', 0],
+        ['new1', 3],
+      ],
+    );
+    await p.click('#bulkDraft summary');
+    await csv(valid);
+    await p.click('#csvImport');
+    assert.match(await p.innerText('#csvMessage'), /already exists/);
+    await p.click('#bulkDraft summary');
     await p.click('#createDraft summary');
     for (const width of [320, 390, 768, 1280]) {
       await p.setViewportSize({ width, height: 800 });

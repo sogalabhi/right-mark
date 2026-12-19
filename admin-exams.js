@@ -5,6 +5,7 @@ let examPage = 0;
 const examPageSize = 10;
 
 function resetCatalog() {
+  resetImport();
   examCatalog = [];
   examPage = 0;
   $('examQuery').value = $('examState').value = '';
@@ -82,6 +83,8 @@ function draftValues(prefix) {
 }
 
 function displayDraft(exam) {
+  $('bulkDraft').hidden = exam.published;
+  if (exam.published) resetImport();
   $('editDraft').hidden = exam.published;
   $('editDraft').open = false;
   $('draftMessage').replaceChildren();
@@ -137,3 +140,204 @@ async function changeDraft(remove) {
 }
 $('saveDraft').onclick = () => runLocked('adminPanel', () => changeDraft(false));
 $('deleteDraft').onclick = () => runLocked('adminPanel', () => changeDraft(true));
+
+// Read all question pages and bound the size of each answer key URL.
+async function readExamContent(id, current) {
+  const { data: exam, error } = await sb
+    .from('exams')
+    .select('title,published,duration_minutes,description,education_level,class_level,subject,chapter')
+    .eq('id', id)
+    .single();
+  if (error) throw error;
+  const questions = await readRows(
+    () =>
+      sb
+        .from('questions')
+        .select('id,question_text,option_a,option_b,option_c,option_d,marks,display_order', {
+          count: 'exact',
+        })
+        .eq('exam_id', id)
+        .order('display_order')
+        .order('id'),
+    current,
+  );
+  const keys = [];
+  for (let i = 0; current() && i < questions.length; i += 80) {
+    const ids = questions.slice(i, i + 80).map((q) => q.id);
+    const { data, error } = await sb
+      .from('answer_keys')
+      .select('question_id,correct_option,explanation')
+      .in('question_id', ids);
+    if (error) throw error;
+    keys.push(...data);
+  }
+  if (!current()) throw new Error('Examination changed. Reload the draft.');
+  return { exam, questions, keys };
+}
+
+const csvHeader = 'question,option_a,option_b,option_c,option_d,answer,marks,explanation';
+$('csvTemplate').href =
+  'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + csvHeader + '\r\n');
+function parseQuestions(text) {
+  const rows = [];
+  let row = [],
+    value = '',
+    quoted = false,
+    closed = false;
+  const csv = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n') + '\n';
+  for (let i = 0; i < csv.length; i++) {
+    const c = csv[i];
+    if (quoted) {
+      if (c !== '"') value += c;
+      else if (csv[i + 1] === '"') {
+        value += '"';
+        i++;
+      } else {
+        quoted = false;
+        closed = true;
+      }
+    } else if (c === ',' || c === '\n') {
+      row.push(value.trim());
+      value = '';
+      closed = false;
+      if (c === '\n') {
+        if (row.some(Boolean)) rows.push(row);
+        row = [];
+      }
+    } else if (c === '"' && !value && !closed) quoted = true;
+    else if (c === '"' || closed) throw new Error('Invalid quotes near record ' + (rows.length + 1));
+    else value += c;
+  }
+  if (quoted) throw new Error('Unclosed quoted field.');
+  if (rows.shift()?.join(',').toLowerCase() !== csvHeader)
+    throw new Error('Use the column headings from the CSV template.');
+  if (!rows.length) throw new Error('Add at least one question below the headings.');
+  const seen = new Set();
+  return rows.map((fields, i) => {
+    const [question_text, option_a, option_b, option_c, option_d, answer, points, explanation] = fields;
+    const marks = Number(points);
+    const correct_option = 'ABCD'.indexOf(answer?.toUpperCase());
+    if (
+      fields.length !== 8 ||
+      fields.slice(0, 7).some((v) => !v) ||
+      answer.length !== 1 ||
+      correct_option < 0 ||
+      !Number.isSafeInteger(marks) ||
+      marks < 1
+    )
+      throw new Error(
+        `Record ${i + 2} needs eight fields, four options, an answer A–D and positive whole marks.`,
+      );
+    const question = { question_text, option_a, option_b, option_c, option_d, marks };
+    const signature = questionSignature(question);
+    if (seen.has(signature)) throw new Error('Duplicate question at record ' + (i + 2));
+    seen.add(signature);
+    return { question, key: { correct_option, explanation } };
+  });
+}
+function questionSignature(question) {
+  return JSON.stringify(
+    ['question_text', 'option_a', 'option_b', 'option_c', 'option_d'].map((k) =>
+      (question[k] || '').trim().toLowerCase(),
+    ),
+  );
+}
+let pendingImport = null;
+function resetImport() {
+  pendingImport = null;
+  $('bulkDraft').open = false;
+  $('csvImport').hidden = true;
+  $('csvFile').value = '';
+  $('csvReview').replaceChildren();
+  $('csvMessage').replaceChildren();
+}
+$('csvFile').onchange = async () => {
+  const file = $('csvFile').files[0];
+  pendingImport = null;
+  $('csvImport').hidden = true;
+  $('csvReview').replaceChildren();
+  $('csvMessage').replaceChildren();
+  if (!file) return;
+  try {
+    const rows = parseQuestions(await file.text());
+    if (file !== $('csvFile').files[0]) return;
+    rows.forEach(({ question: q, key }, i) => {
+      const options = ['a', 'b', 'c', 'd'].map(
+        (x, n) => (n === key.correct_option ? '✓ ' : '') + x.toUpperCase() + '. ' + q['option_' + x],
+      );
+      $('csvReview').append(
+        reportRow(
+          `${i + 1}. ${q.question_text} · ${q.marks} marks`,
+          [...options, key.explanation].filter(Boolean).join(' · '),
+        ),
+      );
+    });
+    pendingImport = { rows, id: $('adminExamSelect').value };
+    $('csvImport').textContent = 'Import ' + rows.length + ' questions';
+    $('csvImport').hidden = false;
+  } catch (e) {
+    if (file === $('csvFile').files[0]) adminMsg('csvMessage', e.message, true);
+  }
+};
+
+$('csvImport').onclick = () =>
+  runLocked('adminPanel', async () => {
+    const batch = pendingImport;
+    if (!batch) return;
+    const { rows, id } = batch;
+    const current = () => adminMode && pendingImport === batch && $('adminExamSelect').value === id;
+    let inserted = 0,
+      complete = 0;
+    try {
+      await adminRequire();
+      const { exam, questions } = await readExamContent(id, current);
+      if (exam.published || adminEditing)
+        throw new Error('Finish editing and select an unpublished draft first.');
+      const existing = new Set(questions.map(questionSignature));
+      const duplicate = rows.findIndex((r) => existing.has(questionSignature(r.question)));
+      if (duplicate >= 0)
+        throw new Error(
+          `Record ${duplicate + 2} already exists in this exam. Remove duplicates and select the file again.`,
+        );
+      const last = questions.reduce((n, q) => Math.max(n, Number(q.display_order) || 0), 0);
+      while (complete < rows.length && current()) {
+        await adminRequireDraft(id);
+        if (!current()) return;
+        const start = last + complete + 1;
+        const chunk = rows.slice(complete, complete + 100);
+        const { data, error } = await sb
+          .from('questions')
+          .insert(
+            chunk.map(({ question }, i) => ({ ...question, exam_id: id, display_order: start + i })),
+          )
+          .select('id,display_order');
+        if (error) throw error;
+        inserted += chunk.length;
+        if (!current()) return;
+        const ids = new Map(data.map((q) => [Number(q.display_order), q.id]));
+        const keys = chunk.map(({ key }, i) => ({ ...key, question_id: ids.get(start + i) }));
+        if (keys.some((k) => !k.question_id))
+          throw new Error('Could not match inserted questions to keys.');
+        const result = await sb.from('answer_keys').insert(keys);
+        if (result.error) throw result.error;
+        complete += chunk.length;
+        if (current()) adminMsg('csvMessage', `Saved ${complete} of ${rows.length} questions and keys.`);
+      }
+      if (current()) {
+        resetImport();
+        adminMsg('adminPublishMessage', `Imported ${complete} questions with answer keys.`);
+      }
+    } catch (e) {
+      if (current())
+        adminMsg(
+          'csvMessage',
+          `${e.message} ${complete} complete. ` +
+            (inserted > complete
+              ? 'Questions were inserted. Repair missing keys in the editor before publishing.'
+              : ''),
+          true,
+        );
+    } finally {
+      if (inserted && adminMode && $('adminExamSelect').value === id) await adminLoadSelectedExam();
+    }
+  });
