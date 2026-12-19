@@ -27,6 +27,7 @@
    <button data-page="overview" hidden>Overview</button>
    <button data-page="admin" hidden>Examinations</button>
    <button data-page="students" hidden>Students</button>
+   <button data-page="performance" hidden>Performance</button>
    <button data-page="uploads" hidden>Materials</button>
    <button data-page="home" aria-current="page">Home</button>
    <button data-page="practice">Practice</button>
@@ -200,6 +201,7 @@
       <div class="practiceActions" id="overviewLinks">
         <button class="primary" data-page="admin">Manage examinations</button>
         <button class="outline" data-page="students">Students</button>
+        <button class="outline" data-page="performance">Performance</button>
         <button class="outline" data-page="uploads">Manage materials</button>
       </div>
     </div>
@@ -231,6 +233,28 @@
       <p id="studentsStatus" role="status" class="small"></p>
       <div id="studentsList" class="manageList"></div>
       <div id="studentsPager" class="practiceActions"></div>
+    </div>
+  </section>
+  <section id="performance" class="page workspace">
+    <div class="eyebrow">Administration</div>
+    <h2>Performance</h2>
+    <div class="panel">
+      <div class="adminBar">
+        <span class="small">Only records visible to your account are included.</span>
+        <button class="outline" data-refresh="performance">Refresh</button>
+      </div>
+      <div class="adminGrid">
+        <label class="label">Student<select id="reportStudent" data-filter class="field"><option value="">All students</option></select></label>
+        <label class="label">Examination<select id="reportExam" data-filter class="field"><option value="">All examinations</option></select></label>
+        <label class="label">Order<select id="reportOrder" class="field">
+          <option value="latest">Newest first</option><option value="oldest">Oldest first</option>
+          <option value="high">Highest percentage</option><option value="low">Lowest percentage</option>
+        </select></label>
+      </div>
+      <div id="performanceSummary" class="practiceActions"></div>
+      <p id="performanceStatus" role="status" class="small"></p>
+      <div id="performanceList" class="manageList"></div>
+      <div id="performancePager" class="practiceActions"></div>
     </div>
   </section>
   <section id="admin" class="page workspace">

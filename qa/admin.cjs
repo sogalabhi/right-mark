@@ -46,11 +46,38 @@ async function run() {
           rpc: async () => ({ data: 1 }),
           from(table) {
             let id,
+              start,
               update,
               studentOnly,
               blocked = false;
             const data = () =>
               ({
+                attempts: [
+                  {
+                    student_id: 's1',
+                    exam_id: '1',
+                    score: 0,
+                    total_marks: 10,
+                    percentage: 0,
+                    exams: { title: 'Test' },
+                  },
+                  {
+                    student_id: 's1',
+                    exam_id: '2',
+                    score: 8,
+                    total_marks: 10,
+                    percentage: '80',
+                    exams: { title: 'Second' },
+                  },
+                  {
+                    student_id: 's2',
+                    exam_id: '2',
+                    score: null,
+                    total_marks: 10,
+                    percentage: null,
+                    exams: { title: 'Second' },
+                  },
+                ],
                 profiles: studentOnly
                   ? students.filter((s) => !id || s.id === id).map((s) => Object.assign(s, update))
                   : { role },
@@ -73,7 +100,8 @@ async function run() {
                 else id = v;
                 return this;
               },
-              range() {
+              range(offset) {
+                start = offset;
                 return this;
               },
               order() {
@@ -92,7 +120,11 @@ async function run() {
                 return this;
               },
               then(cb) {
-                cb({ count: 2, data: blocked ? [] : data() });
+                const rows = blocked ? [] : data();
+                cb({
+                  count: rows.length ?? 1,
+                  data: start == null ? rows : rows.slice(start, start + 1),
+                });
               },
             };
           },
@@ -117,7 +149,7 @@ async function run() {
     await p.fill('#studentQuery', 'two@');
     assert.equal(await p.locator('#studentsList .manageRow').count(), 0);
     await p.fill('#studentQuery', 'one@');
-    await p.click('#studentsList button');
+    await p.getByText('Edit profile', { exact: true }).click();
     await p.fill('#studentName', 'Edited');
     await p.click('#studentSave');
     await p.waitForSelector('#studentFeedback:not(:empty)');
@@ -126,7 +158,26 @@ async function run() {
     await p.click('#studentSave');
     await p.waitForSelector('#studentEditor', { state: 'hidden' });
     assert.match(await p.innerText('#studentsList'), /Edited/);
+    await p.getByText('View performance', { exact: true }).click();
+    await p.waitForSelector('#performanceList .manageRow');
+    assert.equal(await p.inputValue('#reportStudent'), 's1');
+    assert.match(await p.innerText('#performanceSummary'), /Average 40.0%/);
+    await p.selectOption('#reportStudent', '');
+    await p.selectOption('#reportExam', '2');
+    assert.match(await p.innerText('#performanceSummary'), /Average 80.0%/);
+    assert.equal(await p.locator('#performanceList .manageRow').count(), 2);
+    await p.selectOption('#reportExam', '');
+    await p.selectOption('#reportOrder', 'high');
+    assert.match(await p.locator('#performanceList .manageRow').first().innerText(), /80%/);
+    for (const width of [320, 390, 768, 1080, 1280]) {
+      await p.setViewportSize({ width, height: 800 });
+      assert(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'performance ' + width,
+      );
+    }
     await p.click('.desktop [data-page=overview]');
+    assert.equal(await p.innerHTML('#performanceList'), '');
     await p.click('#overview [data-page=admin]');
     await p.selectOption('#adminExamSelect', '1');
     await p.waitForSelector('#questionEditor');

@@ -49,7 +49,7 @@ drawer.onclick = e => { if (e.clientX < drawer.getBoundingClientRect().left) clo
 matchMedia('(min-width:1080px)').onchange = () => { drawer.close(); setMore(false); };
 
 const pageNames = new Map(Array.from(navItems, item => [item.dataset.page, item.textContent.trim()]));
-const adminPages = new Set(['overview', 'admin', 'students', 'uploads']);
+const adminPages = new Set(['overview', 'admin', 'students', 'performance', 'uploads']);
 const studentPages = new Set(['home', 'practice', 'tests', 'materials', 'results', 'dashboard', 'account']);
 let adminMode = false;
 
@@ -92,7 +92,7 @@ function showPage(id, options = {}, push = true) {
   $('main').focus({preventScroll:true});
   // Pages use the same loader regardless of which link brought the student here.
   if (typeof loadPracticeExams !== 'function') return;
-  if (typeof loadAdminReport === 'function') loadAdminReport(id);
+  if (typeof loadAdminReport === 'function') loadAdminReport(id, options);
   if (id === 'practice') loadPracticeExams(options.subject);
   if (id === 'tests') loadOnlineTests();
   if (id === 'results') loadOnlineResults();

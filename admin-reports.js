@@ -4,6 +4,8 @@
 let reportVersion = 0;
 function clearAdminReports() {
   reportVersion++;
+  $('reportOrder').oninput = null;
+  $('performanceSummary').replaceChildren();
   $('studentEditor').close();
   $('studentForm').reset();
   $('studentForm').onsubmit = null;
@@ -21,9 +23,9 @@ function clearAdminReports() {
   $('overviewStatus').textContent = '';
 }
 
-async function loadAdminReport(page) {
+async function loadAdminReport(page, options = {}) {
   clearAdminReports();
-  const loaders = { students: loadStudents, overview: loadOverview };
+  const loaders = { performance: loadPerformance, students: loadStudents, overview: loadOverview };
   if (!adminMode || !Object.hasOwn(loaders, page)) return;
   const version = reportVersion;
   const current = () => adminMode && version === reportVersion;
@@ -32,7 +34,7 @@ async function loadAdminReport(page) {
   try {
     const user = await adminRequire();
     if (!current() || user.id !== currentUserId) return;
-    await loaders[page](current);
+    await loaders[page](current, options);
   } catch (error) {
     if (current()) status.textContent = error.message || 'Unable to load records. Try refreshing.';
   }
@@ -75,7 +77,11 @@ async function loadOverview(current) {
 $('refreshOverview').onclick = () => loadAdminReport('overview');
 
 for (const button of document.querySelectorAll('[data-refresh]')) {
-  button.onclick = () => loadAdminReport(button.dataset.refresh);
+  button.onclick = () =>
+    loadAdminReport(button.dataset.refresh, {
+      studentId: $('reportStudent').value,
+      examId: $('reportExam').value,
+    });
 }
 
 // Read in stable batches, even when the server caps each response below the requested size.
@@ -161,6 +167,7 @@ async function loadStudents(current) {
         p.full_name || 'Unnamed student',
         [p.email, p.class_course].filter(Boolean).join(' · '),
       );
+      appendAction(row, 'View performance', () => showPage('performance', { studentId: p.id }));
       appendAction(row, 'Edit profile', () =>
         editStudent(p, current, () => {
           courses();
@@ -219,4 +226,110 @@ function editStudent(profile, current, saved) {
     }
   };
   dialog.showModal();
+}
+
+function attemptPercentage(row) {
+  const value = row.percentage;
+  return value == null || String(value).trim() === '' || !Number.isFinite(Number(value))
+    ? null
+    : Number(value);
+}
+
+function fillReportFilter(select, labels, selected) {
+  for (const [id, label] of [...labels].sort((a, b) => a[1].localeCompare(b[1]))) {
+    select.add(new Option(label, id));
+  }
+  if (selected) select.value = String(selected);
+}
+
+async function loadPerformance(current, options) {
+  const [profiles, attempts] = await Promise.all([
+    readStudents(current).catch(() => null),
+    readRows(
+      () =>
+        sb
+          .from('attempts')
+          .select('id,student_id,exam_id,score,total_marks,percentage,created_at,exams(title)', {
+            count: 'exact',
+          })
+          .order('created_at', { ascending: false })
+          .order('id'),
+      current,
+    ),
+  ]);
+  if (!current()) return;
+  const student = $('reportStudent'),
+    exam = $('reportExam'),
+    order = $('reportOrder');
+  const names = new Map(
+    (profiles || []).map((p) => [
+      String(p.id),
+      [p.full_name, p.email].filter(Boolean).join(' · ') || String(p.id),
+    ]),
+  );
+  const titles = new Map();
+  for (const row of attempts) {
+    const id = String(row.student_id);
+    if (!names.has(id)) names.set(id, 'Student ' + id);
+    titles.set(String(row.exam_id), row.exams?.title || 'Exam ' + row.exam_id);
+  }
+  if (options.studentId && !names.has(String(options.studentId)))
+    names.set(String(options.studentId), 'Student ' + options.studentId);
+  if (options.examId && !titles.has(String(options.examId)))
+    titles.set(String(options.examId), 'Exam ' + options.examId);
+  fillReportFilter(student, names, options.studentId);
+  fillReportFilter(exam, titles, options.examId);
+
+  function render() {
+    const rows = attempts.filter(
+      (r) =>
+        (!student.value || String(r.student_id) === student.value) &&
+        (!exam.value || String(r.exam_id) === exam.value),
+    );
+    if (order.value === 'oldest') rows.reverse();
+    if (order.value === 'high' || order.value === 'low') {
+      rows.sort((a, b) => {
+        const x = attemptPercentage(a),
+          y = attemptPercentage(b);
+        if (x === null || y === null) return Number(x === null) - Number(y === null);
+        return order.value === 'high' ? y - x : x - y;
+      });
+    }
+    const scores = rows.map(attemptPercentage).filter((n) => n !== null);
+    const average = scores.length
+      ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) + '%'
+      : '—';
+    const best = scores.length ? scores.reduce((a, b) => Math.max(a, b)) + '%' : '—';
+    const summary = [
+      `Attempts ${rows.length}`,
+      `Students ${new Set(rows.map((r) => r.student_id)).size}`,
+      `Average ${average}`,
+      `Best ${best}`,
+    ];
+    $('performanceSummary').replaceChildren(
+      ...summary.map((label) => safeText('span', 'resultPill', label)),
+    );
+    $('performanceStatus').textContent =
+      (profiles ? '' : 'Student names unavailable. ') +
+      (rows.length
+        ? `Average and best use the ${scores.length} recorded percentages across matching attempts.`
+        : 'No matching attempts visible.');
+    renderPages('performance', rows, (row) => {
+      const date = row.created_at
+        ? new Date(row.created_at).toLocaleString('en-IN')
+        : 'Date unavailable';
+      const item = reportRow(
+        names.get(String(row.student_id)),
+        titles.get(String(row.exam_id)) + ' · ' + date,
+      );
+      const pct = attemptPercentage(row);
+      item.append(
+        safeText('strong', '', `${row.score ?? '—'} / ${row.total_marks ?? '—'}`),
+        safeText('span', 'resultPill', pct === null ? '—' : pct + '%'),
+      );
+      return item;
+    });
+  }
+  student.oninput = exam.oninput = order.oninput = render;
+  render();
 }
