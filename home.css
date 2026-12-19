@@ -1,4 +1,4 @@
-header{border-bottom:1px solid var(--line);background:#f6f9ff}
+header{border-bottom:1px solid var(--line);background:var(--surface)}
 .top,.brand,#signedIn,#signedOut,.desktop,.desktop :is(button,a),.drawerTop,.heroActions,.sectionHead,.switch,h2:has(.icon),footer>div,footer nav{display:flex;align-items:center}
 .top{min-height:68px;justify-content:space-between;gap:8px;font-size:14px}
 .brand{padding-right:4px;gap:6px;font:700 18px/1 var(--heading);letter-spacing:-.04em;-webkit-text-stroke:.85px}
@@ -9,7 +9,7 @@ header{border-bottom:1px solid var(--line);background:#f6f9ff}
 #signedOut button,#drawerAccount button{min-width:44px}
 .top .primary{padding:10px 14px;min-height:44px}
 .top .primary svg,.desktop,#signedIn button:last-child{display:none}
-.top button:not(.brand,.primary):hover,footer button:hover{color:var(--blue)}
+.top button:not(.brand,.primary):hover{color:var(--blue)}
 .desktop :is(button,a){color:var(--secondary);gap:4px;position:relative}
 .desktop :is(button,a):hover,.desktop :is(button,a)[aria-current],.more:has([aria-current]) #moreToggle{color:var(--blue)}
 .desktop>:is(button,a)[aria-current]:after{content:"";position:absolute;inset:auto 0 0;height:3px;border-radius:2px;background:var(--blue)}
@@ -40,7 +40,7 @@ body:has(dialog[open]){overflow:hidden}
 .hero{
   isolation:isolate;position:relative;overflow:hidden;
   display:grid;justify-items:center;text-align:center;margin-top:16px;
-  border-radius:20px;background:var(--blue);color:#fff;padding:26px 12px 20px;
+  border-radius:20px;box-shadow:0 0 0 1px #ffffff42;background:var(--blue);color:#fff;padding:26px 12px 20px;
 }
 .hero:before{
   position:absolute;inset:0;content:'';z-index:-1;opacity:.12;
@@ -80,7 +80,7 @@ h2 .icon{width:1.05em;height:1.05em;stroke-width:1.9}
  .tools button:hover .icon:last-child{transform:translate(2px,-2px) rotate(-45deg)}
 }
 .sectionHead{justify-content:space-between;align-items:stretch;gap:16px;flex-direction:column}
-.switch{border-radius:12px;padding:4px;background:#d9e6fb;position:relative;isolation:isolate}
+.switch{border-radius:12px;padding:4px;background:#eaeef6;position:relative;isolation:isolate}
 .switch button{border-radius:9px;flex:1 0 50%;padding-inline:5px;font-size:14px;color:var(--secondary)}
 .switch button[aria-pressed=true]{color:white}
 .subjectList{grid-template-columns:1fr;gap:0}
@@ -91,14 +91,19 @@ h2 .icon{width:1.05em;height:1.05em;stroke-width:1.9}
 .subjectList button:nth-child(5n+4) span{background:var(--lemon)}
 .subjectList button:nth-child(5n) span{background:#d5e9ff}
 .subjectList button>.icon{margin-left:auto;width:18px}
-.subjectList button:hover,.resources button:hover{color:var(--blue)}
+#home h2,.subjectList button,.resources button{color:var(--surface)}
+.subjectList button,.resources button{border-color:#ffffff52}
+.subjectList span{color:var(--navy)}
+.subjectList button:hover,.resources button:hover,footer nav :is(button,a):hover{color:var(--yellow)}
+.subjectList button:focus-visible,.resources button:focus-visible,footer nav :focus-visible{outline-color:var(--yellow);box-shadow:none}
 .resources>div{grid-template-columns:1fr;gap:0 24px}
 .resources button:after{content:"";margin-left:auto;width:7px;height:7px;flex:none;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
-footer.wrap{margin-top:52px;border-top:1px solid var(--line);padding-block:28px;font-size:14px;color:var(--secondary)}
+footer.wrap{margin-top:52px;border-top:1px solid #ffffff52;padding-block:28px;font-size:14px;color:var(--surface)}
 footer>div,footer nav{gap:4px 20px;flex-wrap:wrap}
 footer nav{margin-block:12px 24px}
-footer strong{color:var(--navy);font-size:18px}
-.meta{justify-content:space-between;font-size:13px;color:var(--muted)}
+footer a{color:inherit}
+footer strong{font-size:18px}
+.meta{justify-content:space-between;font-size:13px}
 @media(max-width:379px){
  .brand{font-size:16px;gap:3px}
  .brand img{width:29px}

@@ -18,7 +18,8 @@ def test(text,bg,threshold=4.5):
     print(f'{text:16} {bg:16} {ratio:5.2f}   minimum {threshold}')
     assert ratio>=threshold
 for fg in ('navy','secondary','muted','blue'):
-    for bg in ('surface','paper'):test(fg,bg)
+    test(fg,'surface')
+for fg in ('surface','yellow'):test(fg,'paper')
 for bg in ('mint','peach','lilac','lemon'):
     for fg in ('navy','secondary'):test(fg,bg)
 for bg in ('blue','primary-hover','primary-down','navy'):test('surface',bg)
