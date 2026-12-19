@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fcfbf7">
+  <meta name="robots" content="noindex">
+  <title>RIGHT MARK | Administration</title>
+  <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Manrope_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="system.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body data-site="admin">
+<a href="#main" class="skip">Skip to content</a>
+<header>
+ <div class="wrap top">
+  <a class="brand" href="admin.html" aria-label="Right Mark administration"><img src="assets/brand.svg" width="44" height="41" alt=""><span>RIGHT<span>MARK</span></span></a>
+  <nav class="desktop" aria-label="Main">
+   <a data-page="overview" href="#overview">Overview</a>
+   <a href="analytics.html">Analytics</a>
+   <a data-page="admin" href="#admin">Examinations</a>
+   <a data-page="students" href="#students">Students</a>
+   <a data-page="performance" href="#performance">Performance</a>
+   <a data-page="uploads" href="#uploads">Materials</a>
+  </nav>
+  <div id="signedIn">
+   <button onclick="signOut()">Sign out</button>
+  </div>
+  <button id="menuToggle" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false"><span></span></button>
+ </div>
+</header>
+<dialog id="drawer" aria-label="Navigation">
+ <div class="drawerTop"><strong>Menu</strong><button id="closeDrawer" aria-label="Close navigation" autofocus><span></span></button></div>
+ <nav aria-label="Mobile"></nav>
+ <div id="drawerAccount"></div>
+</dialog>
+<p id="adminGate" class="wrap adminGate" role="status">Checking administrator access…</p>
+<main class="wrap" id="main" tabindex="-1" hidden>
+  <section id="overview" class="page workspace active">
+    <div class="eyebrow">Administration</div>
+    <h2>Overview</h2>
+    <div class="panel">
+      <div class="adminBar"><h3>Examinations and students</h3>
+        <button class="outline" id="refreshOverview">Refresh</button>
+      </div>
+      <div class="dashboardStats" id="overviewStats"></div>
+      <p class="small" id="overviewStatus" role="status"></p>
+      <div class="practiceActions" id="overviewLinks">
+        <button class="primary" data-page="admin">Manage examinations</button>
+        <a class="outline" href="analytics.html">Analytics</a>
+        <button class="outline" data-page="students">Students</button>
+        <button class="outline" data-page="performance">Performance</button>
+        <button class="outline" data-page="uploads">Manage materials</button>
+      </div>
+    </div>
+  </section>
+  <section id="admin" class="page workspace">
+  <div class="eyebrow">Administration</div>
+  <h2>Examinations</h2>
+  <div id="adminPanel" class="panel">
+  <details id="createDraft"><summary>Create an examination</summary>
+  <div id="draftFields">
+  <div class="adminFields">
+  <div><label class="label" for="newExamEducationLevel">Education Level</label>
+  <select id="newExamEducationLevel" class="field"> <option value="school">School Education (6th–12th)</option> <option value="competitive">Competitive Examination</option> </select>
+  </div>
+  <div><label class="label" for="newExamClassLevel">Class / Course</label>
+  <input id="newExamClassLevel" class="field" placeholder="e.g. Class 10 or Competitive Exams">
+  </div>
+  <div><label class="label" for="newExamSubject">Subject</label>
+  <input id="newExamSubject" class="field" placeholder="e.g. Social Science">
+  </div>
+  <div><label class="label" for="newExamChapter">Chapter / Topic</label>
+  <input id="newExamChapter" class="field" placeholder="e.g. Chapter 4 – Opposition to British Rule">
+  </div></div>
+  <label class="label" for="newExamTitle">Examination title</label>
+  <input id="newExamTitle" class="field" placeholder="e.g. SSLC Social Science — Chapter 1">
+  <label class="label" for="newExamDescription">Description</label>
+  <textarea id="newExamDescription" class="field" rows="2" placeholder="Instructions or chapter details"></textarea>
+  <label class="label" for="newExamDuration">Duration (minutes)</label>
+  <input id="newExamDuration" class="field" type="number" min="1" max="300" value="30">
+  </div>
+  <button class="primary" onclick="runLocked('adminPanel',adminCreateExam)">Create draft examination</button>
+  </details>
+  <div id="adminExamMessage" role="status" class="status">Loading examinations…</div>
+  <div class="adminBar">
+    <label for="adminExamSelect" class="head">Manage examination</label>
+    <button class="outline" onclick="runLocked('adminPanel',adminRefreshExams)">Refresh list</button>
+  </div>
+  <div class="adminFields">
+    <label class="label">Search examinations<input id="examQuery" type="search" class="field" placeholder="Title, subject, chapter or class"></label>
+    <label class="label">Publication status<select id="examState" class="field">
+      <option value="">All examinations</option><option value="draft">Draft</option><option value="published">Published</option>
+    </select></label>
+  </div>
+  <div id="examPager" role="status" class="practiceActions"></div>
+  <select id="adminExamSelect" aria-label="Select examination" class="field" onchange="adminSelectExam()"><option value="">Loading examinations…</option></select>
+  <div id="adminSelectedExamInfo" class="small">Select an examination to manage questions.</div>
+  <div id="publishControls" hidden>
+  <details id="editDraft">
+    <summary>Edit examination details</summary>
+    <div id="editFields"></div>
+    <div class="practiceActions">
+      <button class="primary" id="saveDraft">Save details</button>
+      <button class="outline" id="deleteDraft">Delete draft</button>
+    </div>
+    <div role="status" class="status" id="draftMessage"></div>
+  </details>
+  <details id="bulkDraft">
+    <summary>Import questions from CSV</summary>
+    <p class="small">Use UTF-8 CSV with the template headings. Enter A, B, C or D for the answer and a positive whole number for marks. Leave explanation blank if needed.</p>
+    <a id="csvTemplate" download="right-mark-questions.csv">Download CSV template</a>
+    <label class="label">Question file<input id="csvFile" class="field" type="file" accept=".csv,text/csv"></label>
+    <div id="csvReview" class="manageList"></div>
+    <button id="csvImport" class="primary" hidden>Import questions</button>
+    <div id="csvMessage" class="status" role="status"></div>
+  </details>
+  <dialog id="examPreview" aria-labelledby="previewTitle" class="panel">
+    <div class="examSticky">
+      <span class="small" id="previewProgress" role="status"></span>
+      <button type="button" class="outline" id="closePreview" autofocus>Close preview</button>
+    </div>
+    <div id="previewPaper"></div>
+  </dialog>
+  <div class="practiceActions">
+  <button class="primary" id="previewExam">Preview exam</button>
+  <button id="publishExam" class="gold" onclick="runLocked('adminPanel',()=>adminSetPublished(true))">Publish exam</button>
+  <button id="unpublishExam" class="outline" onclick="runLocked('adminPanel',()=>adminSetPublished(false))">Unpublish</button>
+  </div>
+  </div>
+  <div id="adminPublishMessage" role="status" class="status"></div>
+  <div id="adminQuestionList" class="manageList"></div>
+  <div id="questionEditor" hidden>
+  <div id="adminQuestionHeading" class="head sectionHead">Add a question</div>
+  <label class="label" for="adminQuestionText">Question</label>
+  <textarea id="adminQuestionText" class="field" rows="3" placeholder="Enter question"></textarea>
+  <div class="adminFields">
+  <div><label class="label" for="adminOptionA">Option A</label>
+  <input id="adminOptionA" class="field" placeholder="Option A">
+  </div>
+  <div><label class="label" for="adminOptionB">Option B</label>
+  <input id="adminOptionB" class="field" placeholder="Option B">
+  </div>
+  <div><label class="label" for="adminOptionC">Option C</label>
+  <input id="adminOptionC" class="field" placeholder="Option C">
+  </div>
+  <div><label class="label" for="adminOptionD">Option D</label>
+  <input id="adminOptionD" class="field" placeholder="Option D">
+  </div>
+  <div><label class="label" for="adminCorrectOption">Correct answer</label>
+  <select id="adminCorrectOption" class="field"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+  </div>
+  <div><label class="label" for="adminMarks">Marks</label>
+  <input id="adminMarks" class="field" type="number" min="1" value="1">
+  </div></div>
+  <label class="label" for="adminExplanation">Explanation</label>
+  <textarea id="adminExplanation" class="field" rows="3" placeholder="Explain the correct answer"></textarea>
+  <div class="practiceActions"><button id="adminSaveQuestion" class="primary" onclick="runLocked('adminPanel',adminAddQuestion)">Save question and answer key</button>
+  <button id="adminCancelEdit" class="outline" onclick="adminCancelEdit()" hidden>Cancel editing</button></div>
+  <div id="adminQuestionMessage" role="status" class="status">Choose a draft examination first.</div>
+  </div>
+  </div>
+  </section>
+  <section id="students" class="page workspace">
+    <div class="eyebrow">Administration</div>
+    <h2>Students</h2>
+    <div class="panel">
+      <div class="adminBar">
+        <span class="small">Only records visible to your account are included.</span>
+        <button class="outline" data-refresh="students">Refresh</button>
+      </div>
+      <div class="adminFields">
+        <label class="label">Search students<input id="studentQuery" data-filter class="field" type="search" placeholder="Name or email"></label>
+        <label class="label">Class or course<select id="studentCourse" data-filter class="field"><option value="">All courses</option></select></label>
+      </div>
+      <dialog id="studentEditor" aria-labelledby="editTitle">
+        <form id="studentForm">
+          <h3 id="editTitle">Edit student profile</h3>
+          <label class="label">Full name<input id="studentName" class="field" required></label>
+          <label class="label">Class or course<input id="studentClass" class="field" required></label>
+          <p id="studentFeedback" role="alert" class="small"></p>
+          <div class="practiceActions">
+            <button class="primary" id="studentSave">Save changes</button>
+            <button class="outline" type="button" onclick="this.closest('dialog').close()">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+      <p id="studentsStatus" role="status" class="small"></p>
+      <div id="studentsList" class="manageList"></div>
+      <div id="studentsPager" class="practiceActions"></div>
+    </div>
+  </section>
+  <section id="performance" class="page workspace">
+    <div class="eyebrow">Administration</div>
+    <h2>Performance</h2>
+    <div class="panel">
+      <div class="adminBar">
+        <span class="small">Only records visible to your account are included.</span>
+        <button class="outline" data-refresh="performance">Refresh</button>
+      </div>
+      <div class="adminGrid">
+        <label class="label">Student<select id="reportStudent" data-filter class="field"><option value="">All students</option></select></label>
+        <label class="label">Examination<select id="reportExam" data-filter class="field"><option value="">All examinations</option></select></label>
+        <label class="label">Order<select id="reportOrder" class="field">
+          <option value="latest">Newest first</option><option value="oldest">Oldest first</option>
+          <option value="high">Highest percentage</option><option value="low">Lowest percentage</option>
+        </select></label>
+      </div>
+      <div id="performanceSummary" class="practiceActions"></div>
+      <p id="performanceStatus" role="status" class="small"></p>
+      <div id="performanceList" class="manageList"></div>
+      <div id="performancePager" class="practiceActions"></div>
+    </div>
+  </section>
+  <section id="uploads" class="page workspace">
+  <div class="eyebrow">Administration</div>
+  <h2>Study materials</h2>
+  <div id="materialsAdmin" class="panel">
+  <details><summary>Upload a PDF</summary>
+  <p class="small">Upload PDF notes and question papers. New files remain unpublished until you publish them.</p>
+  <label class="label" for="materialTitle">Title</label>
+  <input id="materialTitle" class="field" maxlength="160" placeholder="e.g. Indian Constitution — Chapter Notes">
+  <label class="label" for="materialDescription">Description</label>
+  <textarea id="materialDescription" class="field" rows="2" maxlength="1000" placeholder="Brief description"></textarea>
+  <div class="adminGrid">
+  <div>
+  <label class="label" for="materialClass">Class</label>
+  <select id="materialClass" class="field"><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>Competitive Exams</option></select></div>
+  <div>
+  <label class="label" for="materialSubject">Subject</label>
+  <select id="materialSubject" class="field"><option>Social Science</option><option>History</option><option>Geography</option><option>Political Science</option><option>Economics</option><option>Indian Polity</option><option>General Knowledge</option><option>Other</option></select></div>
+  <div>
+  <label class="label" for="materialChapter">Chapter / Topic</label>
+  <input id="materialChapter" class="field" maxlength="160" placeholder="Chapter or topic"></div> </div>
+  <label class="label" for="materialFile">Select PDF (maximum 20 MB)</label>
+  <input id="materialFile" class="field" type="file" accept="application/pdf,.pdf">
+  <button id="materialUploadButton" class="primary" onclick="runLocked('materialsAdmin',uploadStudyMaterial)">Upload PDF</button>
+  </details>
+  <div id="materialAdminMessage" role="status" class="status"></div>
+  <div class="adminBar"><h3>Uploaded materials</h3>
+  <button class="outline" onclick="loadMaterialsAdmin()">Refresh list</button></div>
+  <div id="materialsManageList" class="manageList"></div> </div></section>
+</main>
+<footer class="wrap">
+ <div><strong>RIGHT MARK</strong> <span>Administration</span></div>
+ <nav aria-label="Institute"><a href="index.html#about">About us</a><a href="index.html#vision">Vision &amp; mission</a><a href="index.html#gratitude">Acknowledgement</a></nav>
+ <div class="meta"><span>© <span id="year"></span> RIGHT MARK. All rights reserved.</span><span id="connectStatus" role="status"></span></div>
+</footer>
+<script src="navigation.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="app-config.js"></script>
+<script src="core.js"></script>
+<script src="admin-core.js"></script>
+<script src="admin.js"></script>
+<script src="admin-exams.js"></script>
+<script src="admin-reports.js"></script>
+</body>
+</html>

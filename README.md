@@ -18,12 +18,18 @@ To use the real integration, add the existing app-config.js beside index.html. T
 
 ## Structure
 
-- index.html contains the shell and page markup.
+- index.html is the student and public site. Administrators who log in here are sent to admin.html.
+- admin.html holds the administration sections. Each has its own address, such as admin.html#students.
+- analytics.html shows active students, retention, feature use and examination totals to administrators.
 - system.css defines the palette, typography, controls, focus and motion tokens.
 - home.css covers the navigation, homepage, breakpoints and transitions.
 - pages.css defines shared secondary-page components and evaluated paper print styles.
-- navigation.js handles routing, responsive menus and the subject switcher.
-- app.js contains the application logic and Supabase workflows.
+- navigation.js handles routing and responsive menus on all three pages, and the subject switcher.
+- core.js creates the Supabase client and tracks the session on all three pages.
+- app.js contains the student workflows and records student activity.
+- admin-core.js checks the administrator role and holds helpers shared by admin.html and analytics.html.
+- admin.js, admin-exams.js and admin-reports.js run admin.html. admin-analytics.js runs analytics.html.
+- database/analytics.sql adds the student_activity table and the two functions that analytics needs. Run it once in the Supabase SQL Editor.
 - assets contains the brand, line icons and pencil mascot as editable SVGs.
 - fonts includes local DM Sans and Manrope files and OFL licences.
 - qa contains screenshots, contrast checks and test notes.
@@ -32,7 +38,6 @@ To use the real integration, add the existing app-config.js beside index.html. T
 Run the static checks with Node and Python 3.
 
 ```sh
-node --check app.js
-node --check navigation.js
+for file in *.js; do node --check "$file"; done
 python3 qa/contrast.py
 ```

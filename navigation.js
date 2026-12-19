@@ -5,23 +5,24 @@ const drawer = $('drawer');
 const toggle = $('menuToggle');
 const more = $('moreToggle');
 const motionOff = matchMedia('(prefers-reduced-motion: reduce)');
-const navItems = document.querySelectorAll('.desktop [data-page]');
+const navItems = document.querySelectorAll('.desktop [data-page], .desktop a');
 for (const item of navItems) drawer.querySelector('nav').append(item.cloneNode(true));
 
 function syncAccountLinks() {
-  const signedIn = $('signedOut').classList.contains('hidden');
+  const signedIn = !$('signedOut') || $('signedOut').classList.contains('hidden');
   const current = signedIn ? $('signedIn') : $('signedOut');
   $('drawerAccount').replaceChildren(...Array.from(current.children, el => el.cloneNode(true)));
 }
 syncAccountLinks();
 
 function setMore(open) {
+  if (!more) return;
   more.setAttribute('aria-expanded', String(open));
   $('moreLinks').hidden = !open;
 }
-more.addEventListener('click', () => setMore($('moreLinks').hidden));
+more?.addEventListener('click', () => setMore($('moreLinks').hidden));
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('moreLinks').hidden) {
+  if (e.key === 'Escape' && more && !$('moreLinks').hidden) {
     setMore(false);
     more.focus();
   }
@@ -49,29 +50,13 @@ drawer.onclick = e => { if (e.clientX < drawer.getBoundingClientRect().left) clo
 matchMedia('(min-width:1080px)').onchange = () => { drawer.close(); setMore(false); };
 
 const pageNames = new Map(Array.from(navItems, item => [item.dataset.page, item.textContent.trim()]));
-const adminPages = new Set(['overview', 'admin', 'students', 'performance', 'uploads']);
-const studentPages = new Set(['home', 'practice', 'tests', 'materials', 'results', 'dashboard', 'account']);
-let adminMode = false;
-
-function setAdminMode(enabled) {
-  if (enabled === adminMode) return;
-  adminMode = enabled;
-  for (const button of document.querySelectorAll('nav [data-page]')) {
-    const page = button.dataset.page;
-    button.hidden = enabled ? studentPages.has(page) : adminPages.has(page);
-  }
-  const dashboard = $('signedIn').querySelector('[data-page]');
-  dashboard.hidden = enabled;
-  syncAccountLinks();
-  const active = document.querySelector('.page.active').id;
-  if (enabled && !recoveryMode) showPage('overview');
-  if (!enabled && adminPages.has(active)) showPage('home');
-}
+// Admin pages keep the open section in the address, so it survives a refresh and can be bookmarked.
+const isAdminSite = document.body.dataset.site === 'admin';
+const hashPage = () => pageNames.has(location.hash.slice(1)) ? location.hash.slice(1) : null;
 
 function showPage(id, options = {}, push = true) {
   if (!pageNames.has(id)) return;
-  if (adminMode && studentPages.has(id) && !(id === 'account' && recoveryMode)) id = 'overview';
-  if (!adminMode && adminPages.has(id)) id = 'home';
+  if (typeof allowPage === 'function' && !allowPage(id)) return;
   if (drawer.open) drawer.close();
   setMore(false);
   const section = $(id);
@@ -85,25 +70,31 @@ function showPage(id, options = {}, push = true) {
     $('mode').dispatchEvent(new Event('change'));
   }
   if (push && history.state?.id !== id) {
-    history.pushState({id, subject: options.subject, mode: options.mode}, '');
+    history.pushState({id, subject: options.subject, mode: options.mode}, '', isAdminSite ? '#' + id : hashPage() ? location.pathname + location.search : undefined);
   }
   document.title = 'RIGHT MARK | ' + pageNames.get(id);
   window.scrollTo(0, 0);
   $('main').focus({preventScroll:true});
   // Pages use the same loader regardless of which link brought the student here.
-  if (typeof loadPracticeExams !== 'function') return;
-  if (typeof loadAdminReport === 'function') loadAdminReport(id, options);
-  if (id === 'practice') loadPracticeExams(options.subject);
-  if (id === 'tests') loadOnlineTests();
-  if (id === 'results') loadOnlineResults();
-  if (id === 'materials') loadStudyMaterials();
+  if (typeof loadPage === 'function') loadPage(id, options);
 }
-history.replaceState({id:'home'}, '');
-window.addEventListener('popstate', e => { if (e.state?.id) showPage(e.state.id, e.state, false); });
+const firstPage = hashPage() || document.querySelector('.page.active').id;
+history.replaceState({id:firstPage}, '');
+for (const p of document.querySelectorAll('.page')) p.classList.toggle('active', p.id === firstPage);
+for (const b of document.querySelectorAll('nav [data-page]')) {
+  if (b.dataset.page === firstPage) b.setAttribute('aria-current', 'page');
+  else b.removeAttribute('aria-current');
+}
+window.addEventListener('popstate', e => {
+  const id = e.state?.id || hashPage();
+  if (id) showPage(id, e.state || {}, false);
+});
 document.addEventListener('click', e => {
   const item = e.target.closest('[data-page]');
   if (!e.target.closest('.more')) setMore(false);
-  if (item) showPage(item.dataset.page, item.dataset);
+  if (!item || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  showPage(item.dataset.page, item.dataset);
 });
 const switches = document.querySelectorAll('.switch button');
 for (const button of switches) button.addEventListener('click', () => {

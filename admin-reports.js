@@ -1,9 +1,7 @@
 'use strict';
 
-// Each navigation invalidates pending reads, including responses from a previous account.
-let reportVersion = 0;
-function clearAdminReports() {
-  reportVersion++;
+const reportLoaders = { performance: loadPerformance, students: loadStudents, overview: loadOverview };
+function clearReports() {
   $('reportOrder').oninput = null;
   $('performanceSummary').replaceChildren();
   $('studentEditor').close();
@@ -21,23 +19,6 @@ function clearAdminReports() {
   }
   $('overviewStats').replaceChildren();
   $('overviewStatus').textContent = '';
-}
-
-async function loadAdminReport(page, options = {}) {
-  clearAdminReports();
-  const loaders = { performance: loadPerformance, students: loadStudents, overview: loadOverview };
-  if (!adminMode || !Object.hasOwn(loaders, page)) return;
-  const version = reportVersion;
-  const current = () => adminMode && version === reportVersion;
-  const status = $(page + 'Status');
-  status.textContent = 'Loading records…';
-  try {
-    const user = await adminRequire();
-    if (!current() || user.id !== currentUserId) return;
-    await loaders[page](current, options);
-  } catch (error) {
-    if (current()) status.textContent = error.message || 'Unable to load records. Try refreshing.';
-  }
 }
 
 const metrics = [
@@ -108,36 +89,6 @@ function readStudents(current) {
         .order('id'),
     current,
   );
-}
-
-function renderPages(page, rows, renderRow) {
-  const host = $(page + 'List');
-  const pager = $(page + 'Pager');
-  const size = 20;
-  function show(start) {
-    const end = Math.min(rows.length, start + size);
-    host.replaceChildren(...rows.slice(start, end).map(renderRow));
-    pager.replaceChildren();
-    if (rows.length <= size) return;
-    const move = (offset) => {
-      show(start + offset);
-      $(page + 'Status').scrollIntoView({ block: 'center' });
-    };
-    appendAction(pager, 'Previous', () => move(-size)).disabled = start === 0;
-    pager.append(safeText('span', 'small', `${start + 1}–${end} of ${rows.length}`));
-    appendAction(pager, 'Next', () => move(size)).disabled = end === rows.length;
-  }
-  show(0);
-}
-
-function reportRow(title, detail) {
-  const row = document.createElement('div');
-  row.className = 'manageRow';
-  const info = document.createElement('div');
-  info.className = 'manageInfo';
-  info.append(safeText('strong', '', title), safeText('div', 'small', detail));
-  row.append(info);
-  return row;
 }
 
 async function loadStudents(current) {

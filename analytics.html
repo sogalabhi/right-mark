@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fcfbf7">
+  <meta name="robots" content="noindex">
+  <title>RIGHT MARK | Analytics</title>
+  <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Manrope_700Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="system.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body data-site="admin">
+<a href="#main" class="skip">Skip to content</a>
+<header>
+ <div class="wrap top">
+  <a class="brand" href="admin.html" aria-label="Right Mark administration"><img src="assets/brand.svg" width="44" height="41" alt=""><span>RIGHT<span>MARK</span></span></a>
+  <nav class="desktop" aria-label="Main">
+   <a href="admin.html#overview">Overview</a>
+   <a data-page="analytics" href="#analytics">Analytics</a>
+   <a href="admin.html#admin">Examinations</a>
+   <a href="admin.html#students">Students</a>
+   <a href="admin.html#performance">Performance</a>
+   <a href="admin.html#uploads">Materials</a>
+  </nav>
+  <div id="signedIn">
+   <button onclick="signOut()">Sign out</button>
+  </div>
+  <button id="menuToggle" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false"><span></span></button>
+ </div>
+</header>
+<dialog id="drawer" aria-label="Navigation">
+ <div class="drawerTop"><strong>Menu</strong><button id="closeDrawer" aria-label="Close navigation" autofocus><span></span></button></div>
+ <nav aria-label="Mobile"></nav>
+ <div id="drawerAccount"></div>
+</dialog>
+<p id="adminGate" class="wrap adminGate" role="status">Checking administrator access…</p>
+<main class="wrap" id="main" tabindex="-1" hidden>
+  <section id="analytics" class="page workspace active">
+    <div class="eyebrow">Administration</div>
+    <h2>Analytics</h2>
+    <div class="panel">
+      <div class="adminBar"><h3>Active students</h3>
+        <button class="outline" id="refreshAnalytics">Refresh</button>
+      </div>
+      <p id="analyticsStatus" role="status" class="small"></p>
+      <div id="analyticsNow"></div>
+    </div>
+    <div class="panel sectionPanel">
+      <label class="label analyticsRange">Period<select id="analyticsRange" class="field">
+        <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option>
+      </select></label>
+      <div id="analyticsPeriod"></div>
+    </div>
+    <div class="panel sectionPanel">
+      <div class="adminBar"><h3>Inactive for more than 14 days</h3></div>
+      <div id="analyticsInactive"></div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+ <div><strong>RIGHT MARK</strong> <span>Administration</span></div>
+ <nav aria-label="Institute"><a href="index.html#about">About us</a><a href="index.html#vision">Vision &amp; mission</a><a href="index.html#gratitude">Acknowledgement</a></nav>
+ <div class="meta"><span>© <span id="year"></span> RIGHT MARK. All rights reserved.</span><span id="connectStatus" role="status"></span></div>
+</footer>
+<script src="navigation.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="app-config.js"></script>
+<script src="core.js"></script>
+<script src="admin-core.js"></script>
+<script src="admin-analytics.js"></script>
+</body>
+</html>

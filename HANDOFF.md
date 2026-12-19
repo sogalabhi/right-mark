@@ -8,6 +8,7 @@ The user approved applying the visual direction across all frontend pages. The r
 
 ## Hard constraints
 
+- Approved exception, 19 December 2026: the owner approved database/analytics.sql, which adds the student_activity table with the record_activity and admin_analytics functions for analytics. It changes no existing table or policy. The database rules below still apply to everything else.
 - Frontend only. Keep vanilla HTML, CSS and JavaScript and all student, institute and admin features.
 - The owner has no Supabase admin access. Keep the authentication contract, credentials, app-config.js, database schema, tables, RLS, storage, RPCs and backend workflows unchanged. No new endpoints. Do not ask for privileged credentials.
 - No deployment without explicit approval. Never use a production account for automated writes. Keep tests isolated, with fixtures clearly labelled and outside the site root.

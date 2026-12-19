@@ -22,8 +22,9 @@ async function run() {
       route.fulfill({ contentType: 'application/javascript', body: '' }),
     );
     await p.addInitScript(() => {
-      window.user = { id: 'a' };
-      window.role = 'admin';
+      // Signing in or out moves between pages, so the simulated account outlives each one.
+      window.user = JSON.parse(sessionStorage.getItem('user') || '{"id":"a"}');
+      window.role = sessionStorage.getItem('role') || 'admin';
       const students = [
         { id: 's1', full_name: 'Test One', email: 'one@example.invalid', class_course: '10' },
         { id: 's2', full_name: 'Test Two', email: 'two@example.invalid', class_course: '9' },
@@ -42,6 +43,7 @@ async function run() {
             getUser: async () => ({ data: { user } }),
             signOut: async () => {
               user = null;
+              sessionStorage.setItem('user', 'null');
               return {};
             },
             onAuthStateChange() {},
@@ -182,7 +184,7 @@ async function run() {
         }),
       };
     });
-    await p.goto('file://' + process.cwd() + '/index.html');
+    await p.goto('file://' + process.cwd() + '/admin.html');
     await p.waitForSelector('#overview.active');
     await p.waitForSelector('#overviewStats .stat');
     assert.equal(await p.locator('#overviewStats .stat').count(), 6);
@@ -337,15 +339,19 @@ async function run() {
     await p.waitForSelector('#admin.active');
     await p.click('#menuToggle');
     await p.click('#drawerAccount button:last-child');
-    await p.waitForSelector('#home.active');
-    assert.equal(await p.innerHTML('#adminQuestionList'), '');
-    await p.evaluate(async () => {
-      role = 'student';
-      user = { id: 's' };
-      await updateSession();
-      showPage('admin');
+    await p.waitForURL(/index\.html#account$/);
+    await p.waitForSelector('#account.active');
+    assert.equal(await p.locator('#adminQuestionList').count(), 0);
+    await p.evaluate(() => {
+      sessionStorage.setItem('user', '{"id":"s"}');
+      sessionStorage.setItem('role', 'student');
     });
-    assert(await p.isVisible('#home'));
+    // Students who open an administration address are sent back to the student site.
+    for (const page of ['admin.html', 'analytics.html']) {
+      await p.goto('file://' + process.cwd() + '/' + page);
+      await p.waitForURL(/index\.html$/);
+      await p.waitForSelector('#home.active');
+    }
     await p.evaluate(() => showPage('dashboard'));
     assert(await p.isVisible('#dashboardStats'));
     assert.deepEqual(errors, []);
