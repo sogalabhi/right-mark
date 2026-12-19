@@ -5,6 +5,10 @@ let examPage = 0;
 const examPageSize = 10;
 
 function resetCatalog() {
+  if ($('adminHistory')) {
+    $('adminHistory').open = false;
+    clearAdminHistory();
+  }
   closeExamPreview();
   resetImport();
   examCatalog = [];
@@ -438,3 +442,97 @@ $('previewExam').onclick = () =>
       if (current()) adminMsg('adminPublishMessage', error.message || 'Unable to open preview.', true);
     }
   });
+
+// The overview is shared by the combined and standalone admin pages.
+let auditRequest = 0;
+function clearAdminHistory() {
+  auditRequest++;
+  $('auditRows').replaceChildren();
+  $('auditStatus').textContent = '';
+  $('auditMore').hidden = true;
+  $('auditMore').onclick = null;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const history = document.createElement('details');
+  history.id = 'adminHistory';
+  history.innerHTML = `
+    <summary>Administrator activity</summary>
+    <div class="adminBar">
+      <label class="label">Record type
+        <select id="auditResource" class="field">
+          <option value="">All changes</option><option value="exams">Examinations</option>
+          <option value="questions">Questions</option><option value="answer_keys">Answer keys</option>
+          <option value="study_materials">Materials</option><option value="profiles">Profiles</option>
+        </select>
+      </label>
+      <button class="outline" id="auditRefresh">Refresh</button>
+    </div>
+    <p role="status" class="small" id="auditStatus"></p>
+    <div class="manageList" id="auditRows"></div>
+    <button class="outline" id="auditMore" hidden>Load older changes</button>`;
+  $('overviewLinks').after(history);
+  history.ontoggle = () => (history.open ? loadAdminHistory() : clearAdminHistory());
+  $('auditResource').onchange = $('auditRefresh').onclick = () => loadAdminHistory();
+});
+async function loadAdminHistory(before = null) {
+  if (!before) clearAdminHistory();
+  const request = ++auditRequest;
+  const current = () => request === auditRequest && adminMode && $('adminHistory').open;
+  if (!current()) return;
+  const status = $('auditStatus'),
+    more = $('auditMore');
+  status.textContent = 'Loading changes…';
+  more.hidden = true;
+  try {
+    const user = await adminRequire();
+    if (!current() || user.id !== currentUserId) return;
+    const { data, error } = await sb.rpc('admin_history_page', {
+      p_before: before,
+      p_resource: $('auditResource').value || null,
+    });
+    if (!current()) return;
+    if (error) throw error;
+    const resources = {
+      exams: 'Exam',
+      questions: 'Question',
+      answer_keys: 'Answer key',
+      study_materials: 'Material',
+      profiles: 'Profile',
+    };
+    const actions = {
+      insert: 'created',
+      update: 'updated',
+      delete: 'deleted',
+      publish: 'published',
+      unpublish: 'unpublished',
+    };
+    for (const event of data.slice(0, 25)) {
+      const title = [resources[event.resource], actions[event.operation], event.label]
+        .filter(Boolean)
+        .join(' · ');
+      const date = new Date(event.occurred_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      const detail = [
+        event.actor,
+        date + ' IST',
+        event.record_id,
+        event.exam_id && 'Exam ' + event.exam_id,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      $('auditRows').append(reportRow(title, detail));
+    }
+    status.textContent = $('auditRows').childElementCount
+      ? 'Latest changes first. Times are in India Standard Time.'
+      : 'No recorded changes for this filter.';
+    more.hidden = data.length <= 25;
+    if (!more.hidden) more.onclick = () => loadAdminHistory(data[24].event_id);
+  } catch (error) {
+    if (current()) {
+      status.textContent =
+        error.code === 'PGRST202'
+          ? 'History is awaiting database setup (admin-audit.sql).'
+          : 'Unable to load administrator history. Try refreshing.';
+      more.hidden = !before;
+    }
+  }
+}
