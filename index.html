@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="system.css?v=68764cfcdf">
   <link rel="stylesheet" href="home.css?v=fb154dcc16">
   <link rel="stylesheet" href="pages.css?v=38d951fcb3">
-  <link rel="stylesheet" href="student-quiz.css?v=39d6298312">
+  <link rel="stylesheet" href="student-quiz.css?v=81580164a6">
 </head>
 <body data-site="student">
 <svg class="svgSymbols" aria-hidden="true" width="0" height="0">
@@ -117,8 +117,8 @@
   <section class="block resources" aria-labelledby="resourcesTitle">
    <h2 id="resourcesTitle">Study resources</h2>
    <div>
-    <button data-page="practice">SSLC Social Science MCQs 2026–27</button>
-    <button data-page="practice">Indian Polity question bank</button>
+    <button data-page="practice" data-subject="Social Science">SSLC Social Science MCQs 2026–27</button>
+    <button data-page="practice" data-subject="Indian Polity">Indian Polity question bank</button>
     <button data-page="tests">Model question papers 2026–27</button>
     <button data-page="materials">Revision notes and PDFs</button>
    </div>
@@ -159,8 +159,7 @@
   <h2>Practice MCQs</h2>
   <div class="panel">
   <p class="small">Work at your own pace. Check each answer to see the explanation.</p>
-  <label class="label" for="practiceExamSelect">Select subject / chapter</label>
-  <select id="practiceExamSelect" class="field"><option value="">Log in to view question banks</option></select>
+  <div id="practiceBrowser"></div>
   <div id="practiceMessage" role="status" class="status">Sign in to load available question banks.</div>
   <div id="practiceProgress" class="progressTrack" hidden><span></span></div><div id="practiceQuestionHost" class="practiceHost"></div> </div></section>
   <section id="tests" class="page">
@@ -272,7 +271,8 @@
 <script defer src="app-config.js"></script>
 <script src="core.js?v=c76577d7da"></script>
 <script src="marky.js?v=d07411bd27"></script>
-<script src="student-quiz.js?v=333cba9fb2"></script>
-<script src="app.js?v=edadb8b245"></script>
+<script src="student-quiz.js?v=b667d1921c"></script>
+<script src="practice-catalog.js?v=1d0c18a085"></script>
+<script src="app.js?v=8daaee54ea"></script>
 </body>
 </html>

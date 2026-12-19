@@ -159,7 +159,7 @@ function renderPracticeQuestion(index = 0, focus = false) {
         response.error = e.message || 'Could not check your answer.';
       } finally {
         response.pending = false;
-        if (request === practiceCheckRequest && $('practice').classList.contains('active')) {
+        if (request === practiceCheckRequest && !$('practiceProgress').hidden && $('practice').classList.contains('active')) {
           renderPracticeQuestion(practiceIndex);
           if (index === practiceIndex) {
             const message = $('practiceFeedback');

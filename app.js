@@ -285,7 +285,7 @@ function clearSession() {
   document.querySelector('.submitDialog')?.close();
   $('testCatalog').hidden=false;
   $('availableExams').replaceChildren();
-  $('practiceExamSelect').replaceChildren();
+  resetPracticeCatalog();
   $('practiceMessage').hidden=false;
   clearPendingPracticeSubject();
   materialsLoadRequest++;
@@ -399,73 +399,49 @@ function practiceMessage(message, bad = false) {
   el.textContent = message;
   el.classList.toggle('isError', bad); el.classList.toggle('isSuccess', !bad);
 }
-async function loadPracticeExams(subject = '') {
+async function loadPracticeExams(subject = '', refresh = false) {
   if (!sb) return;
-  if(!subject && practiceQuestions.length && $('practiceExamSelect').value) {
-    renderPracticeQuestion(practiceIndex);
+  subject = subject || pendingPracticeSubject || sessionStorage.getItem('rightMarkPracticeSubject') || '';
+  if (!refresh && !subject && activeBank && practiceQuestions.length) {
+    openPracticeBank(activeBank);
     return;
   }
-  practiceCheckRequest++;
-  practiceQuestions=[];
-  practiceResponses.clear();
-  $('practiceProgress').hidden=true;
-  pendingPracticeSubject = subject || pendingPracticeSubject;
+  pendingPracticeSubject = subject;
   if (subject) sessionStorage.setItem('rightMarkPracticeSubject', subject);
-  else subject = pendingPracticeSubject || sessionStorage.getItem('rightMarkPracticeSubject') || '';
   const request = ++practiceLoadRequest;
+  practiceCheckRequest++;
+  practiceQuestions = [];
+  practiceResponses.clear();
+  resetPracticeCatalog();
+  $('practiceProgress').hidden = true;
   const host = $('practiceQuestionHost');
-  host.innerHTML = '';
-  const {
-    data: {
-      user
-    }
-  } = await sb.auth.getUser();
-  if (request !== practiceLoadRequest) return;
-  if (!user) {
-    $('practiceExamSelect').innerHTML = '<option value="">Login to view question banks</option>';
-    practiceMessage('Please log in to practise MCQs.', true);
-    appendAction(host,'Log in to continue',()=>showPage('account',{mode:'signin'}),'primary');
-    return;
-  }
-  // The subject only needs to survive sign-in, so drop it once a student is signed in.
-  clearPendingPracticeSubject();
-  practiceMessage('Loading published question banks…');
+  host.replaceChildren();
+  if (subject) catalogHeading(subject);
+  practiceMessage('Loading question banks…');
   markyStatus('practiceMessage', 'loading');
   try {
-    const {
-      data,
-      error
-    } = await sb.from('exams').select('id,title,description').eq('published', true).order('title');
+    const {data: {user}, error: authError} = await sb.auth.getUser();
     if (request !== practiceLoadRequest) return;
-    if (error) throw error;
-    const sel = $('practiceExamSelect');
-    sel.innerHTML = '<option value="">Choose a subject / chapter</option>';
-    // Prefer matching bank titles. All other published banks remain available.
-    const matches = subject ? (data || []).filter(bank => new RegExp('(?:^|[^a-z])' + subject + '(?:$|[^a-z])', 'i').test(bank.title) && !(subject === 'Science' && /social science/i.test(bank.title))) : [];
-    const group = document.createElement('optgroup');
-    group.label = subject;
-    if (matches.length) sel.append(group);
-    (data || []).forEach(ex => {
-      const o = document.createElement('option');
-      o.value = ex.id;
-      o.textContent = ex.title;
-      (matches.includes(ex) ? group : sel).appendChild(o);
-    });
-
-    if (subject && data?.length) {
-      practiceMessage(matches.length ? 'Showing ' + subject + ' matches first, followed by other banks.' : 'No title matches for ' + subject + '. Browse all available question banks.');
+    if (!user) {
+      practiceMessage('Log in to practise' + (subject ? ' ' + subject : '') + '.');
+      appendAction(host, 'Log in to continue', () => showPage('account', {mode:'signin'}), 'primary');
       return;
     }
-    practiceMessage(data?.length ? `${data.length} published question bank(s) available.` : 'No published question banks yet. The administrator must publish the chapter banks first.');
-    if(!data?.length) markyStatus('practiceMessage', 'empty');
-    if(!data?.length)appendAction(host,'Check again',()=>loadPracticeExams(subject));
+    if (authError) throw authError;
+    clearPendingPracticeSubject();
+    const {data,error} = await sb.from('exams')
+      .select('id,title,subject,chapter,class_level,education_level')
+      .eq('published', true).order('title');
+    if (request !== practiceLoadRequest) return;
+    if (error) throw error;
+    practiceCatalog = (data || []).map(bank => ({...bank,group:practiceSubject(bank)}));
+    showBankList(subject);
   } catch (e) {
     if (request !== practiceLoadRequest) return;
-    practiceMessage('Could not load question banks: ' + (e.message || 'Check exam access policies.'), true);
-    appendAction(host,'Retry loading banks',()=>loadPracticeExams(subject));
+    practiceMessage('Could not load question banks. Please try again.', true);
+    appendAction(host, 'Retry loading banks', () => loadPracticeExams(subject,true));
   }
 }
-$('practiceExamSelect').addEventListener('change', () => startPracticeBank($('practiceExamSelect').value));
 async function startPracticeBank(examId) {
   const request = ++practiceLoadRequest;
   practiceCheckRequest++;
@@ -495,7 +471,7 @@ async function startPracticeBank(examId) {
     practiceQuestions = data;
     $('practiceProgress').hidden = false;
     practiceMessage(`${data.length} questions loaded. Select an answer and check it.`);
-    renderPracticeQuestion();
+    renderPracticeQuestion(0,true);
   } catch (e) {
     if (request !== practiceLoadRequest) return;
     practiceMessage(e.message || 'Could not load questions.', true);
@@ -875,5 +851,5 @@ function onStart(connected) {
   for (const id of ['accountMessage','testsMessage','materialsMessage','resultsMessage','practiceMessage','dashMessage']) {
     $(id).textContent = message;
   }
-  $('practiceExamSelect').disabled = true;
+
 }

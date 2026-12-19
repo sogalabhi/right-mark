@@ -20,7 +20,14 @@ const assert = require('node:assert/strict');
     );
     await p.addInitScript(() => {
       const user = { id: 'student', email: 'test@example.invalid' };
-      const exam = { id: 'test', title: 'Science · Light and reflection', duration_minutes: 30 };
+      const exam = { id: 'test', title: 'Light and reflection', subject: ' Science ', duration_minutes: 30 };
+      const banks = [exam,
+        {id:'social',title:'Reform movements',subject:'Social Science – History'},
+        {id:'history',title:'Ancient History',subject:'History'},
+        {id:'english',title:'Idioms',subject:'General english'},
+        {id:'legacy',title:'Science mock',subject:null},
+        {id:'d66f3cf4-7fda-4d5d-91ce-42a0121cf3ec',title:'Polity',subject:null}
+      ];
       const questions = Array.from({ length: 12 }, (_, i) => ({
         id: 'q' + i,
         question_text: 'Which of these materials is transparent?',
@@ -70,9 +77,10 @@ const assert = require('node:assert/strict');
           },
           from(table) {
             let one = false;
-            const data = { exams: [exam], questions, profiles: [{ role: 'student', full_name: 'Maya Rao' }], attempts: window.historyRows || [] }[table] || [];
+            let data = { exams: [exam], questions, profiles: [{ role: 'student', full_name: 'Maya Rao' }], attempts: window.historyRows || [] }[table] || [];
             return {
-              select() {
+              select(fields) {
+                if (table==='exams' && fields.includes('subject')) data=banks;
                 return this;
               },
               eq() {
@@ -131,8 +139,23 @@ const assert = require('node:assert/strict');
     assert.match(await p.textContent('#dashMessage'), /Welcome, Maya!/);
     await p.evaluate(() => loadOnlineResults());
     assert.equal(await p.locator('#resultsMessage .markyWaiting').count(), 1);
-    await p.click('.desktop [data-page=practice]');
-    await p.selectOption('#practiceExamSelect', 'test');
+    await p.click('#school [data-subject="English"]');
+    await p.waitForSelector('#practiceMessage .markyWaiting');
+    assert.match(await p.innerText('#practiceMessage'), /No published question banks for English/);
+    assert.equal(await p.locator('.bankChoice').count(),0);
+    await button('All subjects').click();
+    await p.locator('.bankChoice').filter({hasText:'Indian Polity'}).click();
+    assert.deepEqual(await p.locator('.bankChoice strong').allTextContents(),['Polity']);
+    await p.click('.desktop [data-page=home]');
+    await p.click('#school [data-subject="Social Science"]');
+    await p.waitForSelector('.bankChoice');
+    assert.deepEqual(await p.locator('.bankChoice strong').allTextContents(),['Reform movements']);
+    await widths();
+    await p.click('.desktop [data-page=home]');
+    await p.click('#school [data-subject="Science"]');
+    await p.waitForSelector('.bankChoice');
+    assert.deepEqual(await p.locator('.bankChoice strong').allTextContents(),['Light and reflection']);
+    await p.click('.bankChoice');
     await p.waitForSelector('.mcqCard');
     await select(0);
     await p.keyboard.press('ArrowDown');
@@ -141,6 +164,9 @@ const assert = require('node:assert/strict');
     await p.waitForSelector('#practiceFeedback.isSuccess');
     assert(await p.isVisible('#practiceFeedback [data-mood=excited]'));
     await widths();
+    await button('Change chapter').click();
+    await p.click('.bankChoice');
+    assert(await p.isVisible('#practiceFeedback.isSuccess'));
     await button('Next').click();
     await select(0);
     await button('Previous').click();

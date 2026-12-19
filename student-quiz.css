@@ -116,3 +116,19 @@
  .markyPortrait[data-mood=cool]{animation:markyTilt .6s ease-in-out}
  .personalBest .markyPortrait{animation:markyJump .7s ease-out 2}
 }
+
+/* Subject and chapter selection */
+.bankHeading{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:12px 0 18px}
+#practice .bankHeading h3{margin:0;flex:1 1 145px;line-height:1.35}
+.bankSubject,.bankLink{color:var(--blue);font-size:15px;font-weight:700}
+.bankLink{padding:8px 14px;background:var(--info-bg);border-radius:10px}
+.bankChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.bankChoice{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.bankChoice:hover,.bankChoice:focus-visible{background:#f5f8ff;border-color:var(--blue)}
+.bankCopy{display:grid;gap:6px;min-width:0}
+.bankCopy strong{line-height:1.4;overflow-wrap:anywhere}
+.bankCopy .small{font-weight:400;letter-spacing:0;line-height:1.5}
+.bankArrow{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--info-bg);font-size:20px;color:var(--blue)}
+.bankChoice:hover .bankArrow{background:var(--blue);color:white}
+@media(max-width:550px){.bankChoice{padding:14px}.bankHeading{gap:6px}.bankLink{font-size:14px}}
+.chapters .bankCopy .small{grid-row:1;color:var(--blue);font-weight:700}
