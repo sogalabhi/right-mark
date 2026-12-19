@@ -276,6 +276,14 @@ async function onSession(u, request) {
   }
 }
 function clearSession() {
+  practiceCheckRequest++;
+  practiceLoadRequest++;
+  examLoadRequest++;
+  document.querySelector('.submitDialog')?.close();
+  $('testCatalog').hidden=false;
+  $('availableExams').replaceChildren();
+  $('practiceExamSelect').replaceChildren();
+  $('practiceMessage').hidden=false;
   clearPendingPracticeSubject();
   materialsLoadRequest++;
   if (onlineTimer) clearInterval(onlineTimer);
@@ -289,7 +297,8 @@ function clearSession() {
   onlineSubmitting = false;
   practiceQuestions = [];
   practiceIndex = 0;
-  practiceLocked = false;
+  practiceResponses.clear();
+  $('practiceProgress').hidden = true;
   if ($('examRunner')) { $('examRunner').replaceChildren(); $('examRunner').classList.add('hidden'); }
   if ($('practiceQuestionHost')) $('practiceQuestionHost').replaceChildren();
   if ($('resultsContent')) $('resultsContent').replaceChildren();
@@ -378,15 +387,23 @@ async function loadStudyMaterials() {
 }
  // Practice MCQs: question text is public to signed-in students; answer checking stays server-side.
 let practiceQuestions = [],
-  practiceIndex = 0,
-  practiceLocked = false;
+  practiceIndex = 0;
 function practiceMessage(message, bad = false) {
   const el = $('practiceMessage');
+  el.hidden=false;
   el.textContent = message;
   el.classList.toggle('isError', bad); el.classList.toggle('isSuccess', !bad);
 }
 async function loadPracticeExams(subject = '') {
   if (!sb) return;
+  if(!subject && practiceQuestions.length && $('practiceExamSelect').value) {
+    renderPracticeQuestion(practiceIndex);
+    return;
+  }
+  practiceCheckRequest++;
+  practiceQuestions=[];
+  practiceResponses.clear();
+  $('practiceProgress').hidden=true;
   pendingPracticeSubject = subject || pendingPracticeSubject;
   if (subject) sessionStorage.setItem('rightMarkPracticeSubject', subject);
   else subject = pendingPracticeSubject || sessionStorage.getItem('rightMarkPracticeSubject') || '';
@@ -449,7 +466,8 @@ async function startPracticeBank(examId) {
   host.innerHTML = '';
   practiceQuestions = [];
   practiceIndex = 0;
-  practiceLocked = false;
+  practiceResponses.clear();
+  $('practiceProgress').hidden = true;
   if (!examId) {
     $('practiceProgress').hidden = true;
     practiceMessage('Choose a chapter to begin.');
@@ -476,105 +494,7 @@ async function startPracticeBank(examId) {
     appendAction(host,'Retry this question bank',()=>startPracticeBank(examId));
   }
 }
-function renderPracticeQuestion() {
-  const host = $('practiceQuestionHost');
-  host.innerHTML = '';
-  if (practiceIndex >= practiceQuestions.length) {
-    $('practiceProgress').querySelector('span').style.width = '100%';
-    practiceMessage('You have completed this question bank.');
-    host.appendChild(safeText('p', 'notice', `Completed ${practiceQuestions.length} questions.`));
-    const restart = document.createElement('button');
-    restart.className = 'primary';
-    restart.textContent = 'Practise again';
-    restart.onclick = () => {
-      practiceIndex = 0;
-      renderPracticeQuestion();
-    };
-    host.appendChild(restart);
-    return;
-  }
-  practiceLocked = false;
-  $('practiceProgress').hidden = false;
-  $('practiceProgress').querySelector('span').style.width = `${practiceIndex / practiceQuestions.length * 100}%`;
-  const q = practiceQuestions[practiceIndex];
-  const card = document.createElement('div');
-  card.className = 'practiceCard';
-  card.appendChild(safeText('div', 'small', `Question ${practiceIndex + 1} of ${practiceQuestions.length} • ${q.marks} mark(s)`));
-  const question = safeText('h3', '', q.question_text);
-  question.className = 'practiceQuestionTitle';
-  card.appendChild(question);
-  const group = document.createElement('div');
-  group.id = 'practiceOptions';
-  ['A', 'B', 'C', 'D'].forEach((letter, i) => {
-    const label = document.createElement('label');
-    label.className = 'answerOption';
-    const radio = document.createElement('input');
-    radio.type = 'radio';
-    radio.name = 'practiceChoice';
-    radio.value = String(i);
-    const text = safeText('span', '', `${letter}. ${[q.option_a, q.option_b, q.option_c, q.option_d][i]}`);
-    label.append(radio, text);
-    group.appendChild(label);
-  });
-  card.appendChild(group);
-  const feedback = safeText('div', 'status', 'Choose one option and tap Check Answer.');
-  feedback.id = 'practiceFeedback';
-  card.appendChild(feedback);
-  const actions = document.createElement('div');
-  actions.className = 'practiceActions';
-  const check = document.createElement('button');
-  check.className = 'primary';
-  check.textContent = 'Check Answer';
-  check.onclick = () => checkPracticeAnswer(q.id, check);
-  const next = document.createElement('button');
-  next.className = 'gold';
-  next.textContent = practiceIndex === practiceQuestions.length - 1 ? 'Finish' : 'Next Question';
-  next.disabled = true;
-  next.id = 'practiceNext';
-  next.onclick = () => {
-    practiceIndex++;
-    renderPracticeQuestion();
-  };
-  actions.append(check, next);
-  card.appendChild(actions);
-  host.appendChild(card);
-}
-async function checkPracticeAnswer(questionId, button) {
-  if (practiceLocked) return;
-  const choice = document.querySelector('input[name="practiceChoice"]:checked');
-  if (!choice) {
-    practiceMessage('Please select an option first.', true);
-    return;
-  }
-  button.disabled = true;
-  const request = ++practiceCheckRequest;
-  const feedback = $('practiceFeedback');
-  feedback.textContent = 'Checking answer…';
-  try {
-    const {
-      data,
-      error
-    } = await sb.rpc('check_practice_answer', {
-      p_question_id: questionId,
-      p_selected_option: Number(choice.value)
-    });
-    if (request !== practiceCheckRequest) return;
-    if (error) throw error;
-    if (!data) throw new Error('No answer feedback was returned.');
-    recordActivity('practice');
-    practiceLocked = true;
-    const correct = !!data.is_correct;
-    feedback.textContent = `${correct ? 'Correct!' : 'Not correct.'} Correct answer: ${'ABCD'[Number(data.correct_option)]}. ${data.explanation || ''}`;
-    feedback.classList.toggle('isSuccess',correct); feedback.classList.toggle('isError',!correct);
-    document.querySelectorAll('input[name="practiceChoice"]').forEach(x => x.disabled = true);
-    $('practiceNext').disabled = false;
-  } catch (e) {
-    if (request !== practiceCheckRequest) return;
-    feedback.textContent = 'Could not check answer: ' + (e.message || 'Please try again.');
-    feedback.classList.add('isError'); feedback.classList.remove('isSuccess');
-    button.disabled = false;
-  }
-} // Student-facing online examinations. Correct answers are never fetched by the browser.
+let examLoadRequest = 0;
 let activeOnlineExam = null,
   onlineQuestions = [],
   onlineSelections = {},
@@ -602,19 +522,18 @@ function liveExamMessage() {
 async function loadOnlineTests() {
   const host = $('availableExams'),
     runner = $('examRunner');
-  if (!sb) return;
-  const {
-    data: {
-      user
-    }
-  } = await sb.auth.getUser();
+  if (!sb || activeOnlineExam || (runner.classList.contains('evaluated') && !runner.classList.contains('hidden'))) return;
+  const request=++examLoadRequest;
+  $('testCatalog').hidden=false;
+  runner.classList.add('hidden');
+  const {data:{user}} = await sb.auth.getUser();
+  if (request!==examLoadRequest) return;
   if (!user) {
     testMessage('Please log in to view and attempt examinations.', true);
     host.innerHTML = '';
-    runner.classList.add('hidden');
+    appendAction(host,'Log in to continue',()=>showPage('account',{mode:'signin'}),'primary');
     return;
   }
-  if (activeOnlineExam) runner.classList.remove('hidden');
   testMessage('Loading published examinations…');
   host.innerHTML = '';
   try {
@@ -624,13 +543,14 @@ async function loadOnlineTests() {
     } = await sb.from('exams').select('id,title,description,duration_minutes,created_at').eq('published', true).order('created_at', {
       ascending: false
     });
+    if(request!==examLoadRequest)return;
     if (error) throw error;
     if (!data?.length) {
       testMessage(liveExamMessage() || 'No examinations have been published yet. Please check again later.');
       appendAction(host,'Check again',()=>loadOnlineTests());
       return;
     }
-    testMessage(liveExamMessage() || `${data.length} published examination(s) available.`, onlineDeadlineHandled);
+    testMessage('The timer starts when you open a test. Review your answers after submission.');
     data.forEach(ex => {
       const card = document.createElement('div');
       card.className = 'examCard';
@@ -645,11 +565,13 @@ async function loadOnlineTests() {
       host.appendChild(card);
     });
   } catch (e) {
+    if(request!==examLoadRequest)return;
     testMessage('Could not load examinations: ' + (e.message || 'Check exams table and access policies.'), true);
     appendAction(host,'Retry loading examinations',()=>loadOnlineTests());
   }
 }
 async function startOnlineExam(examId) {
+  const request=++examLoadRequest;
   if (activeOnlineExam) {
     if (activeOnlineExam.id === examId) {
       $('examRunner').classList.remove('hidden');
@@ -680,6 +602,8 @@ async function startOnlineExam(examId) {
     });
     if (qe) throw qe;
     if (!qs?.length) throw new Error('This examination has no questions yet.');
+    if(request!==examLoadRequest)return;
+    $('testCatalog').hidden=true;
     activeOnlineExam = ex;
     onlineQuestions = qs;
     onlineSelections = {};
@@ -690,90 +614,12 @@ async function startOnlineExam(examId) {
     $('examRunner').classList.remove('hidden');
     renderOnlineExam();
     startOnlineTimer();
-    $('examRunner').scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    });
+    $('examRunner').scrollIntoView({block:'start'});
   } catch (e) {
+    if(request!==examLoadRequest)return;
     testMessage(e.message || 'Could not start examination.', true);
     appendAction($('availableExams'),'Retry starting this examination',()=>startOnlineExam(examId));
   }
-}
-function renderOnlineExam() {
-  const host = $('examRunner');
-  host.innerHTML = '';
-  const title = safeText('h3', '', activeOnlineExam.title);
-  host.appendChild(title);
-  const info = safeText('div', 'notice', `Duration: ${activeOnlineExam.duration_minutes} minutes • Questions: ${onlineQuestions.length} • Total marks: ${onlineQuestions.reduce((n, q) => n + Number(q.marks || 1), 0)}`);
-  host.appendChild(info);
-  const sticky = document.createElement('div');
-  sticky.className = 'examSticky no-print';
-  const timer = safeText('div', 'examTimer', 'Time remaining: ' + formatOnlineTime(onlineSecondsLeft));
-  timer.id = 'onlineExamTimer';
-  timer.setAttribute('role','timer');
-  timer.setAttribute('aria-live','off');
-  const answered = safeText('div', 'small', '0 of ' + onlineQuestions.length + ' answered');
-  answered.id = 'onlineAnsweredCount';
-  sticky.append(timer, answered);
-  host.appendChild(sticky);
-  const nav = document.createElement('nav');
-  nav.className = 'examNav no-print';
-  nav.setAttribute('aria-label','Jump to question');
-  onlineQuestions.forEach((q, i) => {
-    const link = document.createElement('a');
-    link.href = `#online-question-${i+1}`;
-    link.textContent = String(i+1);
-    link.setAttribute('aria-label',`Question ${i+1}${onlineSelections[q.id] === undefined ? ', unanswered' : ', answered'}`);
-    link.setAttribute('aria-current', i === 0 ? 'true' : 'false');
-    nav.appendChild(link);
-  });
-  host.appendChild(nav);
-  onlineQuestions.forEach((q, i) => {
-    const block = document.createElement('div');
-    block.className = 'examQuestion';
-    block.id = `online-question-${i+1}`;
-    const question = safeText('div', '', `${i + 1}. ${q.question_text} (${q.marks} mark${Number(q.marks) === 1 ? '' : 's'})`);
-    question.className = 'examQuestionTitle';
-    block.appendChild(question);
-    [q.option_a, q.option_b, q.option_c, q.option_d].forEach((option, j) => {
-      const label = document.createElement('label');
-      label.className = 'answerOption';
-      const radio = document.createElement('input');
-      radio.type = 'radio';
-      radio.name = 'online_q_' + q.id;
-      radio.value = String(j);
-      radio.checked = onlineSelections[q.id] === j;
-      radio.addEventListener('change', () => {
-        onlineSelections[q.id] = j;
-        answered.textContent = `${Object.keys(onlineSelections).length} of ${onlineQuestions.length} answered`;
-        nav.children[i].setAttribute('aria-label',`Question ${i+1}, answered`);
-      });
-      label.append(radio, safeText('span','','' + 'ABCD'[j] + '. ' + option));
-      block.appendChild(label);
-    });
-    host.appendChild(block);
-  });
-  if('IntersectionObserver' in window){
-    if(window.examQuestionObserver)window.examQuestionObserver.disconnect();
-    window.examQuestionObserver=new IntersectionObserver(entries=>{
-      const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];
-      if(!visible)return;
-      const index=onlineQuestions.findIndex((_,i)=>`online-question-${i+1}`===visible.target.id);
-      Array.from(nav.children).forEach((link,i)=>link.setAttribute('aria-current',String(i===index)));
-    },{rootMargin:'-20% 0px -65% 0px',threshold:0});
-    host.querySelectorAll('.examQuestion').forEach(question=>window.examQuestionObserver.observe(question));
-  }
-  const submit = document.createElement('button');
-  submit.className = 'gold';
-  submit.textContent = 'Submit examination';
-  submit.setAttribute('aria-haspopup','dialog');
-  submit.addEventListener('click', () => openSubmitConfirmation());
-  host.appendChild(submit);
-  const reviewLink = document.createElement('a');
-  reviewLink.href = '#online-question-1';
-  reviewLink.className = 'outline no-print';
-  reviewLink.textContent = 'Review answered questions';
-  host.appendChild(reviewLink);
 }
 function formatOnlineTime(seconds) {
   const m = Math.floor(seconds / 60),
@@ -787,7 +633,10 @@ function startOnlineTimer() {
 function updateOnlineTimeLeft() {
   onlineSecondsLeft = Math.max(0, Math.ceil((onlineDeadline - Date.now()) / 1000));
   const el = $('onlineExamTimer');
-  if (el) el.textContent = 'Time remaining: ' + formatOnlineTime(onlineSecondsLeft);
+  if (el) {
+    el.textContent = formatOnlineTime(onlineSecondsLeft);
+    el.classList.toggle('urgent',onlineSecondsLeft<=60);
+  }
 }
 function refreshOnlineTimer() {
   if (!activeOnlineExam || !onlineDeadline) return;
@@ -799,6 +648,8 @@ function refreshOnlineTimer() {
 document.addEventListener('visibilitychange', refreshOnlineTimer);
 window.addEventListener('pageshow', refreshOnlineTimer);
 function openSubmitConfirmation() {
+  if(onlineDeadlineHandled)return submitOnlineExam(true);
+  if(!activeOnlineExam || onlineSubmitting)return;
   const dialog = document.createElement('dialog');
   dialog.className = 'submitDialog';
   dialog.setAttribute('aria-labelledby','submitDialogTitle');
@@ -812,6 +663,10 @@ function openSubmitConfirmation() {
   cancel.className = 'outline'; cancel.textContent = 'Keep working'; cancel.addEventListener('click',()=>dialog.close());
   const submit = document.createElement('button');
   submit.className = 'gold'; submit.textContent = 'Submit now'; submit.addEventListener('click',async()=>{dialog.close();dialog.remove();await submitOnlineExam(true);});
+  const missing=onlineQuestions.findIndex(q=>onlineSelections[q.id]===undefined);
+  const review=(label,index)=>appendAction(actions,label,()=>{dialog.close();showExamQuestion(index);});
+  if(missing!==-1)review('Go to unanswered ('+(onlineQuestions.length-count)+')',missing);
+  if(flaggedQuestions.size)review('Go to flagged ('+flaggedQuestions.size+')',Math.min(...flaggedQuestions));
   actions.append(cancel,submit); dialog.append(actions); document.body.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove());
   dialog.showModal(); cancel.focus();
@@ -822,7 +677,11 @@ async function submitOnlineExam(autoSubmit) {
   onlineSubmitting = true;
   if (onlineTimer) clearInterval(onlineTimer);
   onlineTimer = null;
-  const submitButton = $('examRunner').querySelector('button');
+  document.querySelector('.submitDialog')?.close();
+  lockExamInputs(true);
+  $('examAlert').classList.remove('isError');
+  $('examAlert').textContent='Submitting your answers…';
+  const submitButton = $('submitPaper');
   if (submitButton) submitButton.disabled = true;
   const exam = activeOnlineExam;
   const questions = onlineQuestions.slice();
@@ -839,14 +698,19 @@ async function submitOnlineExam(autoSubmit) {
     if (submitButton) submitButton.disabled = false;
     updateOnlineTimeLeft();
     // Resume the countdown if time is left. After the deadline, never resend automatically.
-    if (onlineSecondsLeft > 0) startOnlineTimer();
+    if (onlineSecondsLeft > 0) {lockExamInputs(false); startOnlineTimer();}
     else onlineDeadlineHandled = true;
+    $('examAlert').classList.add('isError');
+    $('examAlert').textContent='Submission unconfirmed. Check My results before retrying. '+(e.message || '');
+    if(onlineDeadlineHandled)submitButton.textContent='Retry submission';
+    if($('tests').classList.contains('active'))$('examRunner').scrollIntoView({block:'start'});
     const reason = e.message || 'The server did not confirm the submission.';
     testMessage(`Submission was not confirmed: ${reason}. Check My results before attempting again.`, true);
     if (onlineSecondsLeft <= 0) testMessage(`Time ended, but submission was not confirmed: ${reason}. Check My results before attempting again.`, true);
     return;
   }
 
+  if(activeOnlineExam!==exam)return;
   // The RPC confirmed the save. Clear the live exam before running optional review work.
   activeOnlineExam = null;
   onlineQuestions = [];
@@ -857,7 +721,9 @@ async function submitOnlineExam(autoSubmit) {
   const host = $('examRunner');
   host.replaceChildren();
   host.classList.remove('hidden');
-  host.appendChild(safeText('div','notice',`Submitted: ${exam.title}. Your result has been saved.`));
+  host.classList.add('evaluated');
+  host.appendChild(safeText('h3','',exam.title));
+  if($('tests').classList.contains('active'))host.scrollIntoView({block:'start'});
   if (result && result.score !== undefined && result.total_marks !== undefined && result.percentage !== undefined) {
     const score = safeText('h2','',`${result.score} / ${result.total_marks}`);
     score.classList.add('resultScore');
@@ -866,6 +732,7 @@ async function submitOnlineExam(autoSubmit) {
     host.appendChild(safeText('p','notice','Your submission is saved. The result details are unavailable here; check My Results.'));
   }
   host.append(safeText('p','small','Your result is saved to your account.'),safeText('h3','','Answer review'));
+  const reviewVersion = examLoadRequest;
   const reviewById = new Map((Array.isArray(result?.review) ? result.review : []).map(x=>[x.question_id,x]));
   try {
     const {data:{user}} = await sb.auth.getUser();
@@ -879,12 +746,16 @@ async function submitOnlineExam(autoSubmit) {
       const {data:attempts,error} = await sb.from('attempts').select('id,created_at').eq('student_id',user.id).eq('exam_id',exam.id).order('created_at',{ascending:true});
       const attempt = error ? 'Not available' : String((attempts||[]).length);
       const identity = safeText('p','small',`Student: ${studentName} • Mobile: ${mobile} • School: ${school} • Class / Course: ${course} • Attempt: ${attempt} • Date: ${new Date().toLocaleDateString()}`);
+      if(reviewVersion!==examLoadRequest)return;
       identity.classList.add('print-meta'); host.append(identity);
     }
   } catch { host.appendChild(safeText('p','small','Profile details were unavailable for the printable copy.')); }
+  if(reviewVersion!==examLoadRequest)return;
+  if(!reviewById.size)host.append(safeText('p','small','No question review was returned.'));
   questions.forEach((q,i)=>{
     const review=reviewById.get(q.id); if(!review)return;
     const block=document.createElement('section'); block.className='examQuestion';
+    block.dataset.outcome=selections[q.id]===undefined?'skipped':review.is_correct?'correct':'incorrect';
     block.appendChild(safeText('strong','',`${i+1}. ${q.question_text} (${q.marks} mark${Number(q.marks)===1?'':'s'})`));
     [q.option_a,q.option_b,q.option_c,q.option_d].forEach((option,j)=>{
       const chosen=selections[q.id]===j,correct=Number(review.correct_option)===j;
@@ -895,6 +766,22 @@ async function submitOnlineExam(autoSubmit) {
     if(review.explanation)block.appendChild(safeText('p','small','Explanation: '+review.explanation));
     host.appendChild(block);
   });
+  const evaluated=Array.from(host.querySelectorAll('[data-outcome]'));
+  if(evaluated.length){
+    const filters=safeText('div','practiceActions reviewFilters no-print','');
+    filters.setAttribute('role','group');
+    filters.setAttribute('aria-label','Filter answer review');
+    for(const [key,label] of Object.entries({all:'All',incorrect:'Incorrect',skipped:'Skipped',correct:'Correct'})){
+      const count=evaluated.filter(item=>key==='all'||item.dataset.outcome===key).length;
+      if(!count)continue;
+      const button=appendAction(filters,label+' ('+count+')',()=>{
+        for(const item of evaluated)item.classList.toggle('filteredReview',key!=='all'&&item.dataset.outcome!==key);
+        for(const other of filters.children)other.setAttribute('aria-pressed',String(other===button));
+      });
+      button.setAttribute('aria-pressed',String(key==='all'));
+    }
+    evaluated[0].before(filters);
+  }
   const printBtn=document.createElement('button'); printBtn.className='gold no-print'; printBtn.textContent='Print / Save evaluated paper as PDF';
   printBtn.addEventListener('click',()=>{document.body.classList.add('print-evaluated');window.print();}); host.appendChild(printBtn);
   const back=document.createElement('button'); back.className='primary no-print'; back.textContent='Back to examinations';

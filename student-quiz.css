@@ -1,0 +1,82 @@
+/* Student question workspace */
+#tests:has(#examRunner:not(.hidden)) > h2,
+#practiceFeedback:empty,#examAlert:empty{display:none}
+#practiceQuestionHost:has(.mcqCard),.paperBody{display:grid;grid-template-columns:minmax(0,1fr) 280px;align-items:start;gap:clamp(22px,3vw,42px)}
+.mcqCard,.paperMap,#liveQuestion{min-width:0}
+.mcqCard{scroll-margin-top:24px}
+.mcqMeta,.paperHeader,.mcqTools,.mcqActions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mcqMeta{font-size:14px;color:var(--blue);font-weight:bold}
+.mcqMeta .small{background:var(--info-bg);border-radius:6px;padding:4px 10px;color:var(--info)}
+#main .mcqTitle{line-height:1.42;font-size:clamp(19px,2vw,23px);margin:14px 0 22px;white-space:pre-line}
+.mcqTitle:focus{outline:none;box-shadow:none}
+.mcqChoices{display:grid;gap:10px}
+.mcqChoice{position:relative;display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:12px;border:1px solid var(--line);cursor:pointer;line-height:1.45}
+.mcqChoice input{position:absolute;opacity:0;width:1px;height:1px}
+.mcqChoice:has(:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+.mcqLetter{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;font-weight:700;background:#eff1f7}
+.mcqChoice:has(input:checked){background:var(--info-bg);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.mcqChoice:has(:checked) .mcqLetter{background:var(--blue);color:white}
+.mcqChoice:has(:disabled){cursor:default}
+.mcqChoice.rightChoice,.mcqChoice.wrongChoice{background:var(--tint);color:var(--tone);border-color:var(--tone);box-shadow:none}
+.rightChoice,[data-state="correct"]{--tone:var(--success);--tint:var(--success-bg)}
+.wrongChoice,[data-state="incorrect"]{--tone:var(--error);--tint:var(--error-bg)}
+.mcqChoice:is(.rightChoice,.wrongChoice) .mcqLetter{background:var(--tone);color:white}
+.choiceNote{margin-left:auto;font-size:13px;flex:none}
+#practiceFeedback{font-size:16px;line-height:1.5}
+#practiceFeedback div{margin-top:5px}
+.mcqActions{margin-top:18px;gap:8px}
+.mcqTools{margin-top:8px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.textAction{font-size:14px;color:var(--blue)}
+.textAction:disabled{background:none;color:var(--muted)}
+.textAction[aria-pressed=true]{background:var(--warning-bg);color:var(--warning);padding-inline:10px;border-radius:10px}
+.paperHeader{position:sticky;top:0;z-index:3;background:var(--surface);padding:10px 0}
+.paperHeader>div:first-child{flex:1;min-width:0}
+#main #paperTitle{margin:0 0 5px;font-size:21px}
+.paperClock{display:grid;text-align:center;gap:3px;padding:8px 16px;background:var(--navy);border-radius:12px;color:white;font-size:13px}
+#onlineExamTimer{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:0}
+#onlineExamTimer.urgent{color:var(--yellow)}
+.paperMap{background:#f6f8fd;border:1px solid var(--line);padding:16px;border-radius:14px}
+.paperMap .mcqMeta{color:var(--ink)}
+.questionMap summary{font-size:15px;line-height:44px;font-weight:bold;color:var(--blue);cursor:pointer}
+.questionNumbers{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;padding:4px;max-height:40vh;overflow:auto}
+.questionNumber{position:relative;border:1px solid var(--line);border-radius:9px;background:var(--tint,var(--surface));color:var(--tone,var(--navy));font-size:15px}
+.questionNumber:is([data-state=answered],[data-state=selected]){background:var(--blue);color:white;border-color:var(--blue)}
+.questionNumber[aria-current=true]{outline:2px solid var(--navy);outline-offset:1px}
+.questionNumber:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.questionNumber:after{position:absolute;right:3px;top:1px;font-size:12px}
+.questionNumber[data-state=correct]:after{content:'✓'}
+.questionNumber[data-state=incorrect]:after{content:'×'}
+.questionNumber.flagged:after{content:'';background:var(--yellow);border:1px solid var(--navy);width:9px;height:9px;border-radius:50%;top:3px}
+#submitPaper{width:100%;margin-top:10px}
+#examAlert{margin-bottom:16px}
+#examRunner.evaluated>button{margin:8px 8px 0 0}
+#examRunner.evaluated .resultScore{color:var(--blue);font-size:36px}
+#testsMessage.isSuccess,#practiceMessage.isSuccess{background:var(--info-bg);color:var(--info)}
+#availableExams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:14px}
+#availableExams .examCard{display:flex;flex-direction:column;align-items:start;margin:0}
+.examCard .primary{margin-top:auto}
+@media(max-width:799px){
+ #practiceQuestionHost:has(.mcqCard),.paperBody{grid-template-columns:minmax(0,1fr);gap:18px}
+ .paperMap{grid-row:1;display:flex;align-items:center;flex-wrap:wrap;padding:6px 12px;gap:4px 10px;justify-content:space-between}
+ .paperMap .mcqMeta{font-size:13px}
+ .questionMap[open]{width:100%;order:3}
+ #submitPaper{margin:0 0 5px;width:100%;font-size:14px;padding:8px 12px;min-height:44px}
+ .paperHeader{flex-wrap:nowrap}
+ #main #paperTitle{font-size:17px;max-height:3.6em;overflow:auto}
+ .paperClock{padding:7px 10px}
+ #onlineExamTimer{font-size:19px}
+ .mcqChoice{padding:10px;gap:10px}
+ .mcqActions button{font-size:14px;padding:10px 12px;flex-grow:1}
+ .mcqCard{scroll-margin-top:110px}
+ #practice .mcqCard{scroll-margin-top:20px}
+}
+@media(max-width:430px){
+ #practice>.panel,#tests>.panel{padding:14px}
+ .choiceNote{font-size:12px}
+ #practice .mcqActions button.primary{order:3;flex-basis:100%}
+}
+#practiceQuestionHost{scroll-margin-top:16px}
+.questionNumbers{position:relative}
+.mcqChoice:is(.rightChoice,.wrongChoice):has(input:checked){background:var(--tint);border-color:var(--tone);box-shadow:none}
+.reviewFilters [aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+@media screen{.filteredReview{display:none}}

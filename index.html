@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="system.css?v=d43b5c06ea">
   <link rel="stylesheet" href="home.css?v=92e72f9534">
   <link rel="stylesheet" href="pages.css?v=03dd890fb1">
+  <link rel="stylesheet" href="student-quiz.css?v=bbe89485c0">
 </head>
 <body data-site="student">
 <svg class="svgSymbols" aria-hidden="true" width="0" height="0">
@@ -153,14 +154,14 @@
   <section id="practice" class="page">
   <h2>Practice MCQs</h2>
   <div class="panel">
-  <p class="small">Choose a published chapter-wise question bank.</p>
+  <p class="small">Work at your own pace. Check each answer to see the explanation.</p>
   <label class="label" for="practiceExamSelect">Select subject / chapter</label>
   <select id="practiceExamSelect" class="field"><option value="">Log in to view question banks</option></select>
   <div id="practiceMessage" role="status" class="status">Sign in to load available question banks.</div>
   <div id="practiceProgress" class="progressTrack" hidden><span></span></div><div id="practiceQuestionHost" class="practiceHost"></div> </div></section>
   <section id="tests" class="page">
-  <h2>Online Tests</h2>
-  <div class="panel">
+  <h2>Online tests</h2>
+  <div class="panel" id="testCatalog">
   <div id="testsMessage" class="notice">Please log in to view available examinations.</div>
   <div id="availableExams" class="examList"></div></div>
   <div id="examRunner" class="panel examRunner hidden"></div></section>
@@ -266,6 +267,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="app-config.js"></script>
 <script src="core.js?v=c76577d7da"></script>
-<script src="app.js?v=011fb5e94d"></script>
+<script src="student-quiz.js?v=076eb015c3"></script>
+<script src="app.js?v=8f1c851493"></script>
 </body>
 </html>
