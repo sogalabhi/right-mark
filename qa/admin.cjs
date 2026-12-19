@@ -89,8 +89,13 @@ async function run() {
                 study_materials: [{ title: 'Draft notes', is_published: false }],
               })[table] || [];
             return {
+              delete() {
+                update = 'remove';
+                return this;
+              },
               update(fields) {
                 update = fields;
+                if (table === 'exams' && fields.title) return this;
                 blocked = table !== 'profiles' || !window.allowEdit;
                 return this;
               },
@@ -99,7 +104,7 @@ async function run() {
               },
               eq(k, v) {
                 if (k === 'role') studentOnly = v === 'student';
-                else id = v;
+                else if (k !== 'published') id = v;
                 return this;
               },
               range(offset) {
@@ -122,6 +127,16 @@ async function run() {
                 return this;
               },
               then(cb) {
+                if (table === 'attempts' && id === '3') return cb({ count: 0 });
+                if (table === 'exams' && update === 'remove')
+                  return cb({
+                    data: exams.splice(
+                      exams.findIndex((e) => e.id === id),
+                      1,
+                    ),
+                  });
+                if (table === 'exams' && update?.title)
+                  return cb({ data: [Object.assign(data(), update)] });
                 const rows = blocked ? [] : data();
                 cb({
                   count: rows.length ?? 1,
@@ -192,6 +207,19 @@ async function run() {
     await p.selectOption('#examState', '');
     await p.selectOption('#adminExamSelect', '1');
     await p.waitForSelector('#questionEditor');
+    await p.click('#editDraft summary');
+    await p.fill('#editExamDuration', '301');
+    await p.click('#saveDraft');
+    await p.waitForSelector('#draftMessage.isError');
+    await p.fill('#editExamDuration', '35');
+    await p.fill('#editExamTitle', 'Revised');
+    await p.click('#saveDraft');
+    await p.waitForSelector('#editDraft:not([open])');
+    assert.match(await p.innerText('#adminSelectedExamInfo'), /Revised.*35/);
+    await p.click('#editDraft summary');
+    await p.click('#deleteDraft');
+    assert.match(await p.innerText('#draftMessage'), /Deletion blocked/);
+    await p.click('#editDraft summary');
     await p.click('#publishExam');
     await p.waitForSelector('#adminPublishMessage.isError');
     assert(await p.isVisible('#questionEditor'));
@@ -200,6 +228,15 @@ async function run() {
       await p.setViewportSize({ width, height: 800 });
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '' + width);
     }
+    await p.selectOption('#adminExamSelect', '3');
+    await p.click('#editDraft summary');
+    p.once('dialog', (d) => d.dismiss());
+    await p.click('#deleteDraft');
+    assert.equal(await p.inputValue('#adminExamSelect'), '3');
+    p.once('dialog', (d) => d.accept());
+    await p.click('#deleteDraft');
+    await p.waitForSelector('#publishControls[hidden]', { state: 'attached' });
+    assert.equal(await p.locator('#adminExamSelect option[value="3"]').count(), 0);
     await p.selectOption('#adminExamSelect', '2');
     await p.waitForSelector('#unpublishExam');
     assert(!(await p.isVisible('#questionEditor')));

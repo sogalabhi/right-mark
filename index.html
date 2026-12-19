@@ -262,6 +262,7 @@
   <h2>Examinations</h2>
   <div id="adminPanel" class="panel">
   <details id="createDraft"><summary>Create an examination</summary>
+  <div id="draftFields">
   <div class="adminFields">
   <div><label class="label" for="newExamEducationLevel">Education Level</label>
   <select id="newExamEducationLevel" class="field"> <option value="school">School Education (6th–12th)</option> <option value="competitive">Competitive Examination</option> </select>
@@ -281,6 +282,7 @@
   <textarea id="newExamDescription" class="field" rows="2" placeholder="Instructions or chapter details"></textarea>
   <label class="label" for="newExamDuration">Duration (minutes)</label>
   <input id="newExamDuration" class="field" type="number" min="1" max="300" value="30">
+  </div>
   <button class="primary" onclick="runLocked('adminPanel',adminCreateExam)">Create draft examination</button>
   </details>
   <div id="adminExamMessage" role="status" class="status">Loading examinations…</div>
@@ -298,6 +300,15 @@
   <select id="adminExamSelect" aria-label="Select examination" class="field" onchange="adminSelectExam()"><option value="">Loading examinations…</option></select>
   <div id="adminSelectedExamInfo" class="small">Select an examination to manage questions.</div>
   <div id="publishControls" hidden>
+  <details id="editDraft">
+    <summary>Edit examination details</summary>
+    <div id="editFields"></div>
+    <div class="practiceActions">
+      <button class="primary" id="saveDraft">Save details</button>
+      <button class="outline" id="deleteDraft">Delete draft</button>
+    </div>
+    <div role="status" class="status" id="draftMessage"></div>
+  </details>
   <div class="practiceActions"><button id="publishExam" class="gold" onclick="runLocked('adminPanel',()=>adminSetPublished(true))">Publish exam</button>
   <button id="unpublishExam" class="outline" onclick="runLocked('adminPanel',()=>adminSetPublished(false))">Unpublish</button>
   </div>

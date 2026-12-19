@@ -342,7 +342,7 @@ async function runLocked(panelId, task) {
   if (panel.dataset.busy) return;
   panel.dataset.busy = 'true';
   const focused = document.activeElement;
-  const controls = Array.from(panel.querySelectorAll('button,select')).filter(el => !el.disabled);
+  const controls = Array.from(panel.querySelectorAll('button,select,input,textarea')).filter(el => !el.disabled);
   controls.forEach(el => el.disabled = true);
   try {
     await task();
@@ -381,23 +381,8 @@ async function adminRefreshExams() {
 async function adminCreateExam() {
   try {
     await adminRequire();
-    const title = $('newExamTitle').value.trim(),
-      description = $('newExamDescription').value.trim(),
-      duration = Number($('newExamDuration').value);
-    if (!title) throw new Error('Enter an examination title.');
-    if (!Number.isInteger(duration) || duration < 1 || duration > 300) throw new Error('Duration must be 1–300 minutes.');
-    const {
-      data,
-      error
-    } = await sb.from('exams').insert({
-      title,
-      description,
-      duration_minutes: duration,
-      education_level: $('newExamEducationLevel').value,
-      class_level: $('newExamClassLevel').value.trim(),
-      subject: $('newExamSubject').value.trim(),
-      chapter: $('newExamChapter').value.trim(),
-      published: false
+    const {data,error} = await sb.from('exams').insert({
+      ...draftValues('new'), published:false
     }).select('id').single();
     if (error) throw error;
     $('newExamTitle').value = '';
@@ -440,7 +425,7 @@ async function adminLoadSelectedExam() {
   try {
     await adminRequire();
     const [{data: ex, error: ee}, {data: questions, error: qe}] = await Promise.all([
-      sb.from('exams').select('title,published,duration_minutes').eq('id', id).single(),
+      sb.from('exams').select('title,published,duration_minutes,description,education_level,class_level,subject,chapter').eq('id', id).single(),
       sb.from('questions').select('id,question_text,option_a,option_b,option_c,option_d,marks,display_order').eq('exam_id', id).order('display_order', {ascending: true})
     ]);
     if (ee) throw ee;
@@ -452,6 +437,7 @@ async function adminLoadSelectedExam() {
       keys = data || [];
     }
     if (request !== adminLoadRequest) return;
+    displayDraft(ex);
     $('publishControls').hidden = false;
     $('questionEditor').hidden = $('publishExam').hidden = ex.published;
     $('unpublishExam').hidden = !ex.published;
