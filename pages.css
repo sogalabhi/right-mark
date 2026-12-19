@@ -92,6 +92,13 @@ textarea.field{min-height:96px;resize:vertical}
 #adminQuestionList{max-height:55vh;overflow:auto}
 #questionEditor{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
 @media(max-width:600px){.adminFields{grid-template-columns:minmax(0,1fr)}}
+#examPreview{margin:auto;width:min(900px,96vw);max-height:92dvh;color:var(--ink);overscroll-behavior:contain}
+#examPreview::backdrop{background:rgb(16 29 66 / 55%)}
+#examPreview .examSticky{top:0;flex-direction:row;align-items:center;flex-wrap:wrap}
+#examPreview .examNav a[data-answered]{background:var(--blue);color:white}
+#examPreview .examQuestion{scroll-margin-top:120px}
+#examPager{align-items:center;margin:0 0 12px}
+#csvReview{max-height:40vh;overflow:auto;margin-bottom:12px}
 #studentEditor{width:min(440px,94vw);margin:auto;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:24px}
 #studentEditor::backdrop{background:rgb(16 29 66 / 45%)}
 .workspace .adminFields label{min-width:0}

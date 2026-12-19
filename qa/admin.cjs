@@ -275,6 +275,23 @@ async function run() {
     await p.click('#csvImport');
     assert.match(await p.innerText('#csvMessage'), /already exists/);
     await p.click('#bulkDraft summary');
+    await p.click('#previewExam');
+    await p.waitForSelector('#examPreview[open]');
+    assert.equal(await p.locator('#previewPaper .examQuestion').count(), 3);
+    assert.equal(await p.locator('#previewPaper .answerOption').count(), 12);
+    assert.doesNotMatch(await p.innerText('#previewPaper'), /Correct answer|Submit examination|line 2/);
+    await p.setViewportSize({ width: 320, height: 740 });
+    assert(await p.locator('#examPreview').evaluate((d) => d.scrollWidth <= d.clientWidth));
+    await p.click('#previewPaper .examNav a:last-child');
+    await p.click('#preview-q-2 input');
+    await p.locator('#preview-q-2 input').last().check();
+    assert.match(await p.innerText('#previewProgress'), /1 of 3/);
+    await p.keyboard.press('Escape');
+    assert.equal(await p.innerHTML('#previewPaper'), '');
+    await p.click('#previewExam');
+    await p.waitForSelector('#examPreview[open]');
+    assert.equal(await p.locator('#previewPaper :checked').count(), 0);
+    await p.click('#closePreview');
     await p.click('#createDraft summary');
     for (const width of [320, 390, 768, 1280]) {
       await p.setViewportSize({ width, height: 800 });

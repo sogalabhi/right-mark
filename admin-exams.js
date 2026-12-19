@@ -5,6 +5,7 @@ let examPage = 0;
 const examPageSize = 10;
 
 function resetCatalog() {
+  closeExamPreview();
   resetImport();
   examCatalog = [];
   examPage = 0;
@@ -142,7 +143,7 @@ $('saveDraft').onclick = () => runLocked('adminPanel', () => changeDraft(false))
 $('deleteDraft').onclick = () => runLocked('adminPanel', () => changeDraft(true));
 
 // Read all question pages and bound the size of each answer key URL.
-async function readExamContent(id, current) {
+async function readExamContent(id, current, includeKeys = true) {
   const { data: exam, error } = await sb
     .from('exams')
     .select('title,published,duration_minutes,description,education_level,class_level,subject,chapter')
@@ -162,7 +163,7 @@ async function readExamContent(id, current) {
     current,
   );
   const keys = [];
-  for (let i = 0; current() && i < questions.length; i += 80) {
+  for (let i = 0; includeKeys && current() && i < questions.length; i += 80) {
     const ids = questions.slice(i, i + 80).map((q) => q.id);
     const { data, error } = await sb
       .from('answer_keys')
@@ -290,7 +291,7 @@ $('csvImport').onclick = () =>
       complete = 0;
     try {
       await adminRequire();
-      const { exam, questions } = await readExamContent(id, current);
+      const { exam, questions } = await readExamContent(id, current, false);
       if (exam.published || adminEditing)
         throw new Error('Finish editing and select an unpublished draft first.');
       const existing = new Set(questions.map(questionSignature));
@@ -339,5 +340,101 @@ $('csvImport').onclick = () =>
         );
     } finally {
       if (inserted && adminMode && $('adminExamSelect').value === id) await adminLoadSelectedExam();
+    }
+  });
+
+// Preview has its own inputs and no timer, submission or attempt state.
+function closeExamPreview() {
+  $('examPreview').close();
+  $('previewPaper').replaceChildren();
+  $('previewProgress').textContent = '';
+}
+$('closePreview').onclick = closeExamPreview;
+$('examPreview').oncancel = (e) => {
+  e.preventDefault();
+  closeExamPreview();
+};
+
+function renderExamPreview(exam, questions) {
+  const paper = $('previewPaper');
+  const marks = questions.reduce((total, q) => total + Number(q.marks || 1), 0);
+  const title = safeText('h3', '', exam.title);
+  title.id = 'previewTitle';
+  paper.replaceChildren(
+    title,
+    safeText('p', 'small', 'Preview of saved questions. Answers stay here until you close this window.'),
+    safeText(
+      'div',
+      'notice',
+      `${exam.duration_minutes} minutes · ${questions.length} questions · ${marks} marks`,
+    ),
+  );
+  if (exam.description) paper.append(safeText('p', '', exam.description));
+  if (!questions.length)
+    paper.append(safeText('p', 'small', 'Add a question to see it in the preview.'));
+  const nav = document.createElement('nav');
+  nav.className = 'examNav';
+  nav.setAttribute('aria-label', 'Jump to preview question');
+  paper.append(nav);
+  const answered = new Set();
+  const progress = () =>
+    ($('previewProgress').textContent = `Preview · ${answered.size} of ${questions.length} answered`);
+  progress();
+  questions.forEach((q, i) => {
+    const block = document.createElement('div');
+    block.className = 'examQuestion';
+    block.id = 'preview-q-' + i;
+    block.tabIndex = -1;
+    block.setAttribute('role', 'group');
+    const heading = safeText(
+      'div',
+      'examQuestionTitle',
+      `${i + 1}. ${q.question_text} (${q.marks} mark${Number(q.marks) === 1 ? '' : 's'})`,
+    );
+    heading.id = block.id + '-label';
+    block.setAttribute('aria-labelledby', heading.id);
+    block.append(heading);
+    const link = safeText('a', '', String(i + 1));
+    link.href = '#' + block.id;
+    link.setAttribute('aria-label', 'Question ' + (i + 1));
+    link.onclick = (e) => {
+      e.preventDefault();
+      block.focus({ preventScroll: true });
+      block.scrollIntoView({ block: 'start' });
+    };
+    nav.append(link);
+    [q.option_a, q.option_b, q.option_c, q.option_d].forEach((option, j) => {
+      const label = document.createElement('label');
+      label.className = 'answerOption';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = block.id;
+      input.onchange = () => {
+        answered.add(i);
+        progress();
+        link.dataset.answered = 'true';
+        link.setAttribute('aria-label', `Question ${i + 1}, answered`);
+      };
+      label.append(input, safeText('span', '', 'ABCD'[j] + '. ' + option));
+      block.append(label);
+    });
+    paper.append(block);
+  });
+  $('examPreview').showModal();
+  $('examPreview').scrollTop = 0;
+}
+
+$('previewExam').onclick = () =>
+  runLocked('adminPanel', async () => {
+    const id = $('adminExamSelect').value;
+    const version = adminLoadRequest;
+    const current = () => adminMode && version === adminLoadRequest && $('adminExamSelect').value === id;
+    try {
+      await adminRequire();
+      if (!id || !current()) return;
+      const { exam, questions } = await readExamContent(id, current, false);
+      if (current() && $('admin').classList.contains('active')) renderExamPreview(exam, questions);
+    } catch (error) {
+      if (current()) adminMsg('adminPublishMessage', error.message || 'Unable to open preview.', true);
     }
   });
