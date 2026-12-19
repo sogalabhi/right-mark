@@ -46,7 +46,19 @@ async function run() {
             },
             onAuthStateChange() {},
           },
-          rpc: async () => ({ data: 1 }),
+          rpc: async (name, args) => {
+            if (name !== 'admin_write_questions') return {data:1};
+            if (window.writeError) return {error:window.writeError};
+            const {p_items,p_action}=args;
+            if (p_action==='insert') {
+              for (const {correct_option,explanation,...q} of p_items) {
+                const id='new'+imported.questions.length;
+                imported.questions.push({...q,id});
+                imported.answer_keys.push({question_id:id,correct_option,explanation});
+              }
+            }
+            return {data:p_items.length};
+          },
           from(table) {
             let id,
               start,
@@ -261,6 +273,11 @@ async function run() {
     await csv(valid);
     await p.waitForSelector('#csvImport');
     assert.equal(await p.locator('#csvReview .manageRow').count(), 2);
+    await p.evaluate(()=>window.writeError={message:'Key rejected',code:'23514'});
+    await p.click('#csvImport');
+    assert.match(await p.innerText('#csvMessage'),/Key rejected/);
+    assert.equal(await p.evaluate(()=>imported.questions.length),0);
+    await p.evaluate(()=>window.writeError=null);
     await p.click('#csvImport');
     await p.waitForSelector('#adminPublishMessage.isSuccess');
     assert.deepEqual(

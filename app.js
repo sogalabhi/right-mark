@@ -534,6 +534,20 @@ async function adminAddQuestion() {
     const fields = {question_text, option_a: opts[0], option_b: opts[1], option_c: opts[2], option_d: opts[3], marks};
     const key = {correct_option: Number(correct), explanation: $('adminExplanation').value.trim()};
     const wasEditing = !!adminEditing;
+    const saved = await writeQuestionTransaction(examId, wasEditing ? 'update' : 'insert',
+      [{...fields, ...key, id: adminEditing?.id}]);
+    if (!saved) {
+      await saveLegacyQuestion(examId, fields, key);
+    }
+    adminResetQuestionForm();
+    await adminLoadSelectedExam();
+    adminMsg('adminQuestionMessage', wasEditing ? 'Changes saved.' : 'Question and private answer key saved successfully.');
+  } catch (e) {
+    adminMsg('adminQuestionMessage', e.message || 'Question save failed.', true);
+  }
+}
+// Only reached after explicit consent when the project has not installed the RPC.
+async function saveLegacyQuestion(examId, fields, key) {
     if (!adminEditing) {
       const {data: last, error: lastError} = await sb.from('questions').select('display_order').eq('exam_id', examId).order('display_order', {ascending: false}).limit(1);
       if (lastError) throw lastError;
@@ -553,18 +567,24 @@ async function adminAddQuestion() {
       await adminLoadSelectedExam();
       throw new Error(`Question saved but its answer key was not: ${e.message || 'unknown error'}. Save again to retry. No second copy will be added.`);
     }
-    adminResetQuestionForm();
-    await adminLoadSelectedExam();
-    adminMsg('adminQuestionMessage', wasEditing ? 'Changes saved.' : 'Question and private answer key saved successfully.');
-  } catch (e) {
-    adminMsg('adminQuestionMessage', e.message || 'Question save failed.', true);
-  }
 }
 async function adminDeleteQuestion(examId, q) {
   if (!confirm(`Delete this question and its answer key?\n\n${q.question_text}`)) return;
   try {
     await adminRequire();
     await adminRequireDraft(examId);
+    if (!await writeQuestionTransaction(examId, 'delete', [{id:q.id}])) {
+      await deleteLegacyQuestion(examId,q);
+    }
+    if (adminEditing?.id === q.id) adminResetQuestionForm();
+    await adminLoadSelectedExam();
+    adminMsg('adminQuestionMessage', 'Question deleted.');
+  } catch (e) {
+    await adminLoadSelectedExam();
+    adminMsg('adminQuestionMessage', e.message || 'Question delete failed.', true);
+  }
+}
+async function deleteLegacyQuestion(examId,q) {
     const removeQuestion = () => sb.from('questions').delete().eq('id', q.id).eq('exam_id', examId).select('id');
     let {data, error} = await removeQuestion();
     // Some schemas require the answer key to go first. Put it back if the question still cannot be deleted.
@@ -579,13 +599,6 @@ async function adminDeleteQuestion(examId, q) {
     }
     if (error) throw error;
     adminRequireChanged(data, 'delete the question');
-    if (adminEditing?.id === q.id) adminResetQuestionForm();
-    await adminLoadSelectedExam();
-    adminMsg('adminQuestionMessage', 'Question deleted.');
-  } catch (e) {
-    await adminLoadSelectedExam();
-    adminMsg('adminQuestionMessage', e.message || 'Question delete failed.', true);
-  }
 }
 async function adminSetPublished(published) {
   try {

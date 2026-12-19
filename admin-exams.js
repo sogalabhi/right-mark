@@ -304,6 +304,16 @@ $('csvImport').onclick = () =>
         throw new Error(
           `Record ${duplicate + 2} already exists in this exam. Remove duplicates and select the file again.`,
         );
+      if (!current()) return;
+      const saved = await writeQuestionTransaction(
+        id,
+        'insert',
+        rows.map(({ question, key }) => ({ ...question, ...key })),
+      );
+      if (!current()) return;
+      if (saved) {
+        inserted = complete = rows.length;
+      }
       const last = questions.reduce((n, q) => Math.max(n, Number(q.display_order) || 0), 0);
       while (complete < rows.length && current()) {
         await adminRequireDraft(id);
@@ -535,4 +545,31 @@ async function loadAdminHistory(before = null) {
       more.hidden = !before;
     }
   }
+}
+
+// A missing endpoint is the only case where the original writer may be used.
+// A timeout or failed transaction is never retried as a sequence of separate writes.
+async function writeQuestionTransaction(examId, action, items) {
+  const owner = currentUserId;
+  const current = () => adminMode && currentUserId === owner && $('adminExamSelect').value === examId;
+  if (!current()) throw new Error('The selected examination changed.');
+  const { data, error } = await sb.rpc('admin_write_questions', {
+    p_exam_id: String(examId),
+    p_action: action,
+    p_items: items,
+  });
+  if (!current()) throw new Error('Session or exam changed. Refresh before continuing.');
+  if (error?.code === 'PGRST202') {
+    if (
+      confirm(
+        'The database has not enabled atomic question saves yet. The original method writes questions and answer keys separately and may save only part of this change. Continue for this operation?',
+      )
+    )
+      return false;
+    throw new Error('Cancelled. Apply admin-question-transactions.sql to enable atomic saves.');
+  }
+  if (error) throw error;
+  if (data !== items.length)
+    throw new Error('Save could not be confirmed. Refresh the exam before retrying.');
+  return true;
 }
