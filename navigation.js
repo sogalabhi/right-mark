@@ -49,7 +49,7 @@ drawer.onclick = e => { if (e.clientX < drawer.getBoundingClientRect().left) clo
 matchMedia('(min-width:1080px)').onchange = () => { drawer.close(); setMore(false); };
 
 const pageNames = new Map(Array.from(navItems, item => [item.dataset.page, item.textContent.trim()]));
-const adminPages = new Set(['overview', 'admin', 'uploads']);
+const adminPages = new Set(['overview', 'admin', 'students', 'uploads']);
 const studentPages = new Set(['home', 'practice', 'tests', 'materials', 'results', 'dashboard', 'account']);
 let adminMode = false;
 

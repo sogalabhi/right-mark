@@ -92,3 +92,8 @@ textarea.field{min-height:96px;resize:vertical}
 #adminQuestionList{max-height:55vh;overflow:auto}
 #questionEditor{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
 @media(max-width:600px){.adminFields{grid-template-columns:minmax(0,1fr)}}
+#studentEditor{width:min(440px,94vw);margin:auto;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:24px}
+#studentEditor::backdrop{background:rgb(16 29 66 / 45%)}
+.workspace .adminFields label{min-width:0}
+.workspace .adminFields label .field{font-weight:400;font-size:16px}
+.workspace .adminBar:first-child{margin-top:0}

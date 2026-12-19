@@ -26,6 +26,7 @@
   <nav class="desktop" aria-label="Main">
    <button data-page="overview" hidden>Overview</button>
    <button data-page="admin" hidden>Examinations</button>
+   <button data-page="students" hidden>Students</button>
    <button data-page="uploads" hidden>Materials</button>
    <button data-page="home" aria-current="page">Home</button>
    <button data-page="practice">Practice</button>
@@ -198,8 +199,38 @@
       <p class="small" id="overviewStatus" role="status"></p>
       <div class="practiceActions" id="overviewLinks">
         <button class="primary" data-page="admin">Manage examinations</button>
+        <button class="outline" data-page="students">Students</button>
         <button class="outline" data-page="uploads">Manage materials</button>
       </div>
+    </div>
+  </section>
+  <section id="students" class="page workspace">
+    <div class="eyebrow">Administration</div>
+    <h2>Students</h2>
+    <div class="panel">
+      <div class="adminBar">
+        <span class="small">Only records visible to your account are included.</span>
+        <button class="outline" data-refresh="students">Refresh</button>
+      </div>
+      <div class="adminFields">
+        <label class="label">Search students<input id="studentQuery" data-filter class="field" type="search" placeholder="Name or email"></label>
+        <label class="label">Class or course<select id="studentCourse" data-filter class="field"><option value="">All courses</option></select></label>
+      </div>
+      <dialog id="studentEditor" aria-labelledby="editTitle">
+        <form id="studentForm">
+          <h3 id="editTitle">Edit student profile</h3>
+          <label class="label">Full name<input id="studentName" class="field" required></label>
+          <label class="label">Class or course<input id="studentClass" class="field" required></label>
+          <p id="studentFeedback" role="alert" class="small"></p>
+          <div class="practiceActions">
+            <button class="primary" id="studentSave">Save changes</button>
+            <button class="outline" type="button" onclick="this.closest('dialog').close()">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+      <p id="studentsStatus" role="status" class="small"></p>
+      <div id="studentsList" class="manageList"></div>
+      <div id="studentsPager" class="practiceActions"></div>
     </div>
   </section>
   <section id="admin" class="page workspace">
