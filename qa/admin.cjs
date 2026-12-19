@@ -32,6 +32,8 @@ async function run() {
         { id: '1', title: 'Test', published: false, duration_minutes: 15 },
         { id: '2', title: 'Published test', published: true, duration_minutes: 15 },
       ];
+      for (let n = 3; n <= 12; n++)
+        exams.push({ id: String(n), title: 'Draft ' + n, subject: 'Science', published: false });
       window.supabase = {
         createClient: () => ({
           auth: {
@@ -179,6 +181,15 @@ async function run() {
     await p.click('.desktop [data-page=overview]');
     assert.equal(await p.innerHTML('#performanceList'), '');
     await p.click('#overview [data-page=admin]');
+    await p.click('#examPager button:last-child');
+    assert.match(await p.innerText('#examPager'), /11–12/);
+    await p.fill('#examQuery', 'science');
+    assert.equal(await p.locator('#adminExamSelect option').count(), 11);
+    await p.selectOption('#examState', 'published');
+    assert.match(await p.innerText('#examPager'), /No matching/);
+    await p.fill('#examQuery', '');
+    assert.equal(await p.locator('#adminExamSelect option').count(), 2);
+    await p.selectOption('#examState', '');
     await p.selectOption('#adminExamSelect', '1');
     await p.waitForSelector('#questionEditor');
     await p.click('#publishExam');

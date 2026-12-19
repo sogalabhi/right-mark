@@ -288,6 +288,13 @@
     <label for="adminExamSelect" class="head">Manage examination</label>
     <button class="outline" onclick="runLocked('adminPanel',adminRefreshExams)">Refresh list</button>
   </div>
+  <div class="adminFields">
+    <label class="label">Search examinations<input id="examQuery" type="search" class="field" placeholder="Title, subject, chapter or class"></label>
+    <label class="label">Publication status<select id="examState" class="field">
+      <option value="">All examinations</option><option value="draft">Draft</option><option value="published">Published</option>
+    </select></label>
+  </div>
+  <div id="examPager" role="status" class="practiceActions"></div>
   <select id="adminExamSelect" aria-label="Select examination" class="field" onchange="adminSelectExam()"><option value="">Loading examinations…</option></select>
   <div id="adminSelectedExamInfo" class="small">Select an examination to manage questions.</div>
   <div id="publishControls" hidden>
@@ -437,6 +444,7 @@
 <script src="navigation.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="app-config.js"></script>
+<script src="admin-exams.js"></script>
 <script src="app.js"></script>
 <script src="admin-reports.js"></script>
 </body>

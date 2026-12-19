@@ -267,6 +267,7 @@ function clearSessionRuntime() {
   $('adminQuestionList').replaceChildren();
   materialsLoadRequest++;
   $('materialsManageList').replaceChildren();
+  resetCatalog();
   $('adminExamSelect').replaceChildren();
   for (const field of document.querySelectorAll('.workspace input, .workspace textarea')) field.value = field.defaultValue;
   for (const details of document.querySelectorAll('.workspace details')) details.open = false;
@@ -360,24 +361,14 @@ async function adminRefreshExams() {
   const owner = currentUserId;
   try {
     await adminRequire();
-    const {
-      data,
-      error
-    } = await sb.from('exams').select('id,title,duration_minutes,published,created_at').order('created_at', {
-      ascending: false
-    });
-    if (error) throw error;
-    if (!adminMode || owner !== currentUserId) return;
-    const s = $('adminExamSelect'),
-      old = s.value;
-    s.innerHTML = '<option value="">Choose an examination</option>';
-    (data || []).forEach(x => {
-      const o = document.createElement('option');
-      o.value = x.id;
-      o.textContent = (x.published ? '[PUBLISHED] ' : '[DRAFT] ') + x.title;
-      s.appendChild(o);
-    });
-    if (old) s.value = old;
+    const current = () => adminMode && owner === currentUserId;
+    const data = await readRows(() => sb.from('exams')
+      .select('id,title,subject,class_level,chapter,published,created_at', {count:'exact'})
+      .order('created_at',{ascending:false}).order('id'), current);
+    if (!current()) return;
+    const s = $('adminExamSelect'), old = s.value;
+    examCatalog = data;
+    renderExamPage(examPage);
     if (old && !s.value) adminResetQuestionForm();
     adminMsg('adminExamMessage', `Loaded ${(data || []).length} examination(s).`);
     await adminLoadSelectedExam();
@@ -419,7 +410,8 @@ async function adminCreateExam() {
     $('newExamClassLevel').value = '';
     $('newExamSubject').value = '';
     $('newExamChapter').value = '';
-    $('adminExamSelect').value = data.id;
+    $('examQuery').value = $('examState').value = '';
+    renderExamPage(0, String(data.id));
     await adminSelectExam();
     adminMsg('adminExamMessage', 'Draft examination created.');
   } catch (e) {
