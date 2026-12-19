@@ -49,7 +49,7 @@ drawer.onclick = e => { if (e.clientX < drawer.getBoundingClientRect().left) clo
 matchMedia('(min-width:1080px)').onchange = () => { drawer.close(); setMore(false); };
 
 const pageNames = new Map(Array.from(navItems, item => [item.dataset.page, item.textContent.trim()]));
-const adminPages = new Set(['admin', 'uploads']);
+const adminPages = new Set(['overview', 'admin', 'uploads']);
 const studentPages = new Set(['home', 'practice', 'tests', 'materials', 'results', 'dashboard', 'account']);
 let adminMode = false;
 
@@ -64,13 +64,13 @@ function setAdminMode(enabled) {
   dashboard.hidden = enabled;
   syncAccountLinks();
   const active = document.querySelector('.page.active').id;
-  if (enabled && !recoveryMode) showPage('admin');
+  if (enabled && !recoveryMode) showPage('overview');
   if (!enabled && adminPages.has(active)) showPage('home');
 }
 
 function showPage(id, options = {}, push = true) {
   if (!pageNames.has(id)) return;
-  if (adminMode && studentPages.has(id) && !(id === 'account' && recoveryMode)) id = 'admin';
+  if (adminMode && studentPages.has(id) && !(id === 'account' && recoveryMode)) id = 'overview';
   if (!adminMode && adminPages.has(id)) id = 'home';
   if (drawer.open) drawer.close();
   setMore(false);
@@ -92,6 +92,7 @@ function showPage(id, options = {}, push = true) {
   $('main').focus({preventScroll:true});
   // Pages use the same loader regardless of which link brought the student here.
   if (typeof loadPracticeExams !== 'function') return;
+  if (typeof loadAdminReport === 'function') loadAdminReport(id);
   if (id === 'practice') loadPracticeExams(options.subject);
   if (id === 'tests') loadOnlineTests();
   if (id === 'results') loadOnlineResults();

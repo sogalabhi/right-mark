@@ -259,6 +259,7 @@ async function updateSession() {
   }
 }
 function clearSessionRuntime() {
+  clearAdminReports();
   clearPendingPracticeSubject();
   // Answer keys must not stay in the page after the administrator leaves.
   adminLoadRequest++;

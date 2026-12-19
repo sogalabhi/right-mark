@@ -24,6 +24,7 @@
  <div class="wrap top">
   <button class="brand" data-page="home" aria-label="Right Mark home"><img src="assets/brand.svg" width="44" height="41" alt=""><span>RIGHT<span>MARK</span></span></button>
   <nav class="desktop" aria-label="Main">
+   <button data-page="overview" hidden>Overview</button>
    <button data-page="admin" hidden>Examinations</button>
    <button data-page="uploads" hidden>Materials</button>
    <button data-page="home" aria-current="page">Home</button>
@@ -185,6 +186,21 @@
   <div class="profileIntro"><div class="eyebrow">Your learning space</div><div class="head">Account information</div><p><b>Name</b><span id="profileName">Not added</span></p><p><b>Email</b><span id="profileEmail">—</span></p><p><b>Account type</b><span id="profileRole">Student</span></p></div>
   <div id="dashboardStats" class="dashboardStats" aria-label="Exam summary"><div class="stat"><span class="statValue" id="attemptCount">—</span><span class="statLabel">Exam attempts</span></div><div class="stat"><span class="statValue" id="bestPercentage">—</span><span class="statLabel">Best percentage</span></div><div class="stat"><span class="statValue" id="latestAttempt">—</span><span class="statLabel">Latest result</span></div></div><p id="dashboardNoAttempts" class="small" hidden>No saved exam attempts yet. Your summaries will appear after your first submitted test.</p>
   <div class="dashboardActions"><button class="primary" data-page="practice">Practise questions</button><button class="outline" data-page="results">View exam history</button></div></div> </div>
+  </section>
+  <section id="overview" class="page workspace">
+    <div class="eyebrow">Administration</div>
+    <h2>Overview</h2>
+    <div class="panel">
+      <div class="adminBar"><h3>Examinations and students</h3>
+        <button class="outline" id="refreshOverview">Refresh</button>
+      </div>
+      <div class="dashboardStats" id="overviewStats"></div>
+      <p class="small" id="overviewStatus" role="status"></p>
+      <div class="practiceActions" id="overviewLinks">
+        <button class="primary" data-page="admin">Manage examinations</button>
+        <button class="outline" data-page="uploads">Manage materials</button>
+      </div>
+    </div>
   </section>
   <section id="admin" class="page workspace">
   <div class="eyebrow">Administration</div>
@@ -367,5 +383,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="app-config.js"></script>
 <script src="app.js"></script>
+<script src="admin-reports.js"></script>
 </body>
 </html>

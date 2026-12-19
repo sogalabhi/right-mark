@@ -63,6 +63,7 @@ async function run() {
                 id = v;
                 return this;
               },
+              range() { return this; },
               order() {
                 return this;
               },
@@ -79,7 +80,7 @@ async function run() {
                 return this;
               },
               then(cb) {
-                cb({ data: blocked ? [] : data() });
+                cb({ count: 2, data: blocked ? [] : data() });
               },
             };
           },
@@ -87,7 +88,9 @@ async function run() {
       };
     });
     await p.goto('file://' + process.cwd() + '/index.html');
-    await p.waitForSelector('#admin.active');
+    await p.waitForSelector('#overview.active');
+    await p.waitForSelector('#overviewStats .stat');
+    assert.equal(await p.locator('#overviewStats .stat').count(), 6);
     assert.doesNotMatch(await p.innerText('body'), /Online tests|Practice|Dashboard|Results/);
     for (const id of [
       'tests',
@@ -99,9 +102,10 @@ async function run() {
       'results',
     ]) {
       await p.evaluate((id) => showPage(id), id);
-      assert(await p.isVisible('#admin'));
+      assert(await p.isVisible('#overview'));
       assert.equal(await p.locator('nav [data-page=' + id + ']:visible').count(), 0);
     }
+    await p.click('#overview [data-page=admin]');
     await p.selectOption('#adminExamSelect', '1');
     await p.waitForSelector('#questionEditor');
     await p.click('#publishExam');
