@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="home.css?v=e8985057ca">
   <link rel="stylesheet" href="pages.css?v=38d951fcb3">
   <link rel="stylesheet" href="student-quiz.css?v=81580164a6">
+  <link rel="stylesheet" href="quiz-home.css?v=20261231">
 </head>
 <body data-site="student">
 <svg class="svgSymbols" aria-hidden="true" width="0" height="0">
@@ -30,6 +31,7 @@
    <button data-page="tests">Online tests</button>
    <button data-page="materials">Study materials</button>
    <button data-page="results">Results</button>
+   <a href="quiz-instructions.html">Quiz competition</a>
    <div class="more">
     <button id="moreToggle" aria-expanded="false" aria-controls="moreLinks">More <svg class="icon"><use href="#chevron"/></svg></button>
     <div id="moreLinks" hidden>
@@ -74,6 +76,29 @@
     <button data-page="tests" class="outline"><svg class="icon"><use href="#clock"/></svg>Take a test</button>
    </div>
   </div>
+  <section id="quizFeature" class="quizFeature" aria-labelledby="quizTitle">
+   <div class="quizTopline"><span class="quizTag">FREE REGISTRATION</span><span class="quizDate">1 January 2027</span></div>
+   <h2 id="quizTitle">RIGHT MARK QUIZ 2027</h2>
+   <p class="quizLead">Karnataka State-Level Online Quiz Competition</p>
+   <p class="quizMeta">Classes 8, 9 and 10 <span aria-hidden="true">•</span> Kannada &amp; English</p>
+   <div class="quizActions">
+    <a class="primary" href="quiz-registration.html">Register now</a>
+    <a class="outline" href="quiz-instructions.html">Student instructions / ವಿದ್ಯಾರ್ಥಿಗಳ ಸೂಚನೆಗಳು</a>
+    <a class="gold" href="quiz-test.html">Attend quiz</a>
+   </div>
+   <div class="quizCountdown">
+    <h3>Competition countdown</h3>
+    <p id="quizCountdownMessage">RIGHT MARK Quiz 2027 begins in</p>
+    <div id="quizUnits" class="quizUnits" role="timer" aria-label="Time until the quiz begins">
+     <div><strong id="quizDays">--</strong><span>Days</span></div>
+     <div><strong id="quizHours">--</strong><span>Hours</span></div>
+     <div><strong id="quizMinutes">--</strong><span>Minutes</span></div>
+     <div><strong id="quizSeconds">--</strong><span>Seconds</span></div>
+    </div>
+    <small>1 January 2027, 12:00 AM to 2 January 2027, 12:00 AM IST</small>
+    <p id="quizCountdownStatus" class="srOnly" role="status"></p>
+   </div>
+  </section>
   <section class="block" aria-labelledby="quickTitle">
    <h2 id="quickTitle"><svg class="icon"><use href="#bolt"/></svg>Quick start</h2>
    <div class="tools">
@@ -274,5 +299,6 @@
 <script src="student-quiz.js?v=b667d1921c"></script>
 <script src="practice-catalog.js?v=1d0c18a085"></script>
 <script src="app.js?v=8daaee54ea"></script>
+<script src="quiz-countdown.js?v=20261231"></script>
 </body>
 </html>
