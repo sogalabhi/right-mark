@@ -1,5 +1,7 @@
 'use strict';
 
+// Username accounts use a placeholder address; show just the username.
+const loginName = (email) => (email || '').replace(/@students\.rightmarkexam\.in$/i, '');
 const reportLoaders = { performance: loadPerformance, students: loadStudents, overview: loadOverview };
 function clearReports() {
   $('reportOrder').oninput = null;
@@ -108,7 +110,7 @@ async function loadStudents(current) {
     const rows = profiles.filter(
       (p) =>
         (!course.value || p.class_course === course.value) &&
-        [p.full_name, p.email].some((v) => (v || '').toLowerCase().includes(query)),
+        [p.full_name, p.email, loginName(p.email)].some((v) => (v || '').toLowerCase().includes(query)),
     );
     $('studentsStatus').textContent = rows.length
       ? `${rows.length} students`
@@ -116,7 +118,7 @@ async function loadStudents(current) {
     renderPages('students', rows, (p) => {
       const row = reportRow(
         p.full_name || 'Unnamed student',
-        [p.email, p.class_course].filter(Boolean).join(' · '),
+        [loginName(p.email), p.class_course].filter(Boolean).join(' · '),
       );
       appendAction(row, 'View performance', () => showPage('performance', { studentId: p.id }));
       appendAction(row, 'Edit profile', () =>
@@ -215,7 +217,7 @@ async function loadPerformance(current, options) {
   const names = new Map(
     (profiles || []).map((p) => [
       String(p.id),
-      [p.full_name, p.email].filter(Boolean).join(' · ') || String(p.id),
+      [p.full_name, loginName(p.email)].filter(Boolean).join(' · ') || String(p.id),
     ]),
   );
   const titles = new Map();
