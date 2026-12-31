@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>RIGHT MARK online test report</title>
+<link rel="icon" href="assets/brand.svg">
+<link rel="stylesheet" href="exam-report.css">
+<style>.msg{max-width:480px;margin:20vh auto;padding:0 20px;text-align:center;font:16px/1.5 "DM Sans",system-ui,sans-serif}.bar{display:none}
+@media print{body{zoom:1!important}}
+@media screen{body{max-width:794px;margin:0 auto;padding:16px;background:#fff}.bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px}.bar button{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid #101d42;background:#ffd23f;font:700 15px Manrope,system-ui,sans-serif;color:#101d42;cursor:pointer}.bar button:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}}
+</style>
+<script src="exam-report-charts.js"></script>
+<script src="exam-report.js"></script>
+</head>
+<body>
+<p class="msg" id="msg">Preparing your report…</p>
+<script>
+(function () {
+  var data = null;
+  try { data = JSON.parse(localStorage.getItem('rm_exam_report') || 'null'); localStorage.removeItem('rm_exam_report'); } catch (e) {}
+  var msg = document.getElementById('msg');
+  if (!data || !Array.isArray(data.questions) || !data.questions.length) { msg.textContent = 'Open your report from the result screen after an online test.'; return; }
+  renderReport(data).then(function () {
+    document.title = data.test + ' report';
+    // Shrink to fit narrow screens (screen only; print stays A4).
+    var fit = function () { document.body.style.zoom = Math.min(1, innerWidth / 826); };
+    fit(); addEventListener('resize', fit);
+    // Opened on its own (not inside the app viewer): offer the download button here.
+    if (window.top === window) {
+      var bar = document.createElement('div'); bar.className = 'bar';
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Download PDF';
+      b.addEventListener('click', function () { window.print(); }); bar.append(b); document.body.prepend(bar);
+    }
+  }).catch(function () { msg.textContent = 'The report could not be prepared. Please try again.'; });
+})();
+</script>
+</body>
+</html>
