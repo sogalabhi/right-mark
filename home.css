@@ -187,3 +187,12 @@ footer strong{font-size:18px}
 #greetMarky{position:absolute;inset:9% 29% 36%;pointer-events:auto;border-radius:50%}
 #greetMarky:focus-visible{outline-color:white}
 #markyGreeting:not(:empty){position:absolute;top:12%;left:1%;background:white;color:var(--navy);font-weight:bold;font-size:clamp(13px,1.5vw,17px);padding:7px 10px;border-radius:14px 14px 2px 14px;transform:rotate(-6deg)}
+
+/* Header: one line at every width, fewer items, no clipped buttons. */
+.top{flex-wrap:nowrap}
+.brand,.desktop :is(button,a),#signedOut button,#signedIn button,.top .primary{white-space:nowrap}
+.desktop :is(button,a){flex:none}
+/* The account page is reached from Log in and Sign up, so the menu entry is redundant. */
+.desktop [data-page=account],#drawer nav [data-page=account]{display:none}
+@media(max-width:359px){#signedOut button:not(.primary){display:none}}
+@media(min-width:1080px){.desktop>[data-page=home]{display:none}}

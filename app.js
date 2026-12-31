@@ -8,16 +8,93 @@ function clearPendingPracticeSubject() {
   pendingPracticeSubject = '';
   sessionStorage.removeItem('rightMarkPracticeSubject');
 }
+// Students without an email sign up with a username. It maps to a fixed placeholder address,
+// so no lookup is needed and no real email is exposed. The mailbox does not exist.
+const USERNAME_DOMAIN = 'students.rightmarkexam.in';
+let signupMethod = 'username';
+let studentTrack = '';
+let passwordChangeMode = false;
+const trackLabels = {school: 'School (Classes 6–12)', competitive: 'Competitive exams'};
+const usernameEmail = name => name.toLowerCase() + '@' + USERNAME_DOMAIN;
+const loginEmail = text => { const v = text.trim(); return v.includes('@') ? v : usernameEmail(v); };
+const validTrack = v => v === 'school' || v === 'competitive' ? v : '';
+// A missing level or class means the item is shared, so it stays visible to everyone.
+const matchesTrack = level => !studentTrack || !level || level === studentTrack;
+const materialTrack = item => { const c = String(item.class_name || ''); return !c ? '' : /competitive/i.test(c) ? 'competitive' : 'school'; };
+function showLoginIdentity(email) {
+  const suffix = '@' + USERNAME_DOMAIN;
+  const isUsername = !!email && email.toLowerCase().endsWith(suffix);
+  $('profileLoginLabel').textContent = isUsername ? 'Username' : 'Email';
+  $('profileEmail').textContent = isUsername ? email.slice(0, -suffix.length) : email || '—';
+}
+function applyTrackUI() {
+  const sw = document.querySelector('.subjects .switch');
+  const note = $('trackNote');
+  const buttons = sw.querySelectorAll('button');
+  if (studentTrack) {
+    for (const b of buttons) {
+      const target = b.getAttribute('aria-controls');
+      const on = target === studentTrack;
+      b.setAttribute('aria-pressed', String(on));
+      $(target).hidden = !on;
+    }
+    sw.hidden = true;
+    note.hidden = false;
+    note.replaceChildren(document.createTextNode('Showing ' + trackLabels[studentTrack] + '. '));
+    appendAction(note, 'Change', () => showPage('dashboard'), 'linkButton');
+  } else {
+    sw.hidden = false;
+    note.hidden = true;
+    for (const b of buttons) $(b.getAttribute('aria-controls')).hidden = b.getAttribute('aria-pressed') !== 'true';
+  }
+  for (const b of document.querySelectorAll('#trackCard [data-track]')) b.setAttribute('aria-pressed', String(b.dataset.track === studentTrack));
+  $('trackStatus').textContent = studentTrack
+    ? 'You are seeing ' + trackLabels[studentTrack] + ' content. You can change this any time.'
+    : 'Choose one to see only content that matches your preparation. Until then you see everything.';
+}
+async function saveTrack(value) {
+  if (!sb || !currentUserId || adminMode || value === studentTrack) return;
+  const buttons = document.querySelectorAll('#trackCard [data-track]');
+  buttons.forEach(b => b.disabled = true);
+  try {
+    const {error} = await sb.auth.updateUser({data: {education_track: value}});
+    if (error) throw error;
+    studentTrack = value;
+    applyTrackUI();
+    loadStudyMaterials();
+    $('trackStatus').textContent = 'Saved. You are now seeing ' + trackLabels[value] + ' content.';
+  } catch (e) {
+    $('trackStatus').textContent = 'Could not save your choice: ' + (e.message || 'please try again.');
+  } finally {
+    buttons.forEach(b => b.disabled = false);
+  }
+}
 function toggleMode() {
-  let s = $('mode').value === 'signup';
-  ['confirmWrap', 'nameWrap', 'mobileWrap', 'addressWrap', 'courseWrap'].forEach(id => {
-    $(id).classList.toggle('hidden', !s);
+  const signup = $('mode').value === 'signup';
+  const byUsername = signup && signupMethod === 'username';
+  $('authForm').classList.toggle('recovering', recoveryMode);
+  $('accountTitle').textContent = recoveryMode ? 'Set a new password' : signup ? 'Create your account' : 'Log in';
+  $('accountIntro').textContent = recoveryMode ? 'Choose a new password.' : signup
+    ? 'It takes a minute. No email? Sign up with a username.' : 'Use your username or email and password.';
+  ['confirmWrap', 'nameWrap', 'mobileWrap', 'addressWrap', 'courseWrap', 'trackWrap'].forEach(id => {
+    $(id).classList.toggle('hidden', !signup);
   });
-  $('password').autocomplete = s ? 'new-password' : 'current-password';
-  $('authButton').textContent = s ? 'Create student account' : 'Login';
-  $('resetPasswordButton').hidden = s || recoveryMode;
-  for (const id of ['fullName','mobileNumber','schoolAddress','classCourse','confirm']) {
-    const field=$(id); field.required=s; field.setAttribute('aria-required',String(s));
+  $('usernameWrap').classList.toggle('hidden', !byUsername);
+  $('emailWrap').classList.toggle('hidden', byUsername);
+  $('emailLabel').textContent = signup ? 'Email address' : 'Username or email';
+  $('email').placeholder = signup ? 'Enter your email' : 'Username or email';
+  $('email').type = signup ? 'email' : 'text';
+  $('email').autocomplete = signup ? 'email' : 'username';
+  $('password').autocomplete = signup ? 'new-password' : 'current-password';
+  $('authButton').textContent = signup ? 'Create account' : 'Log in';
+  $('resetPasswordButton').hidden = signup || recoveryMode;
+  $('authSwitchText').textContent = signup ? 'Already have an account?' : 'New here?';
+  $('authSwitchButton').textContent = signup ? 'Log in' : 'Create an account';
+  $('signupMethodRow').classList.toggle('hidden', !signup || recoveryMode);
+  $('signupMethodButton').textContent = byUsername ? 'Have an email? Sign up with email instead' : 'No email? Sign up with a username instead';
+  const need = {fullName: signup, mobileNumber: signup, schoolAddress: signup, classCourse: signup, confirm: signup, username: byUsername, email: !byUsername};
+  for (const [id, required] of Object.entries(need)) {
+    const field = $(id); field.required = required; field.setAttribute('aria-required', String(required));
   }
 }
 function say(t, bad = false) {
@@ -31,24 +108,50 @@ async function authenticate() {
     say('Supabase is not connected.', true);
     return;
   }
-  let email = $('email').value.trim();
-  let password = $('password').value;
-  let signup = $('mode').value === 'signup';
-  if (!email || !password) {
-    say('Enter your email and password.', true);
+  const signup = $('mode').value === 'signup';
+  const byUsername = signup && signupMethod === 'username';
+  const password = $('password').value;
+  let email = '';
+  let username = '';
+  if (byUsername) {
+    username = $('username').value.trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+      say('Username must be 3–20 letters, numbers or _ with no spaces.', true);
+      return;
+    }
+    email = usernameEmail(username);
+  } else {
+    const entered = $('email').value.trim();
+    if (!entered) {
+      say(signup ? 'Enter your email address.' : 'Enter your username or email.', true);
+      return;
+    }
+    if (signup && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(entered)) {
+      say('Enter a valid email address.', true);
+      return;
+    }
+    email = signup ? entered : loginEmail(entered);
+  }
+  if (!password) {
+    say('Enter your password.', true);
     return;
   }
   if (password.length < 6) {
     say('Password must contain at least 6 characters.', true);
     return;
   }
-  let fullName = $('fullName').value.trim();
-  let mobile = $('mobileNumber').value.trim();
-  let address = $('schoolAddress').value.trim();
-  let course = $('classCourse').value.trim();
+  const fullName = $('fullName').value.trim();
+  const mobile = $('mobileNumber').value.trim();
+  const address = $('schoolAddress').value.trim();
+  const course = $('classCourse').value.trim();
+  const track = validTrack(document.querySelector('input[name="educationTrack"]:checked')?.value);
   if (signup) {
     if (!fullName || !mobile || !address || !course) {
       say('Complete all registration fields.', true);
+      return;
+    }
+    if (!track) {
+      say('Choose School or Competitive exams.', true);
       return;
     }
     if (!/^[6-9][0-9]{9}$/.test(mobile)) {
@@ -72,7 +175,9 @@ async function authenticate() {
             full_name: fullName,
             mobile_number: mobile,
             school_college_address: address,
-            class_course: course
+            class_course: course,
+            education_track: track,
+            ...(byUsername ? {username} : {})
           }
         }
       });
@@ -97,7 +202,9 @@ async function authenticate() {
         if (pendingPracticeSubject) { showPage('practice',{subject:pendingPracticeSubject}); sessionStorage.removeItem('rightMarkPracticeSubject'); }
         else showPage('dashboard');
       } else {
-        say('Registration received. Confirm your email, then log in. Your details are stored in your registration metadata.');
+        say(byUsername
+          ? 'Your account was created but cannot sign in yet. Please contact RIGHT MARK at rightmarkexam@gmail.com.'
+          : 'Registration received. Please confirm your email, then log in.');
       }
     } else {
       const r = await sb.auth.signInWithPassword({
@@ -111,7 +218,7 @@ async function authenticate() {
       else showPage('dashboard');
     }
   } catch (e) {
-    say(e.message || 'Authentication failed.', true);
+    say(byUsername && /already registered/i.test(e.message || '') ? 'That username is taken. Please try another.' : e.message || 'Authentication failed.', true);
   } finally {
     $('authButton').disabled = false;
     toggleMode();
@@ -125,6 +232,10 @@ async function resetPassword() {
   let email = $('email').value.trim();
   if (!email) {
     say('Enter your email address first.', true);
+    return;
+  }
+  if (!email.includes('@')) {
+    say('Accounts made with a username cannot be reset by email. Ask your teacher, or write to rightmarkexam@gmail.com with your username.', true);
     return;
   }
   const button = $('resetPasswordButton');
@@ -142,6 +253,15 @@ async function resetPassword() {
     button.disabled = false;
     button.textContent = 'Forgot password?';
   }
+}
+function cancelPasswordChange() {
+  passwordChangeMode = false;
+  recoveryMode = false;
+  $('newPasswordWrap').classList.add('hidden');
+  $('authButton').classList.remove('hidden');
+  $('newPassword').value = '';
+  $('newPasswordConfirm').value = '';
+  toggleMode();
 }
 function beginPasswordRecovery() {
   recoveryMode = true;
@@ -164,6 +284,7 @@ async function saveRecoveredPassword() {
     const {error} = await sb.auth.updateUser({password});
     if (error) throw error;
     recoveryMode = false;
+    passwordChangeMode = false;
     toggleMode();
     $('newPasswordWrap').classList.add('hidden');
     $('authButton').classList.remove('hidden');
@@ -220,6 +341,7 @@ function allowPage(id) {
   return false;
 }
 function loadPage(id, options) {
+  if (passwordChangeMode && id !== 'account') cancelPasswordChange();
   if (id === 'practice') loadPracticeExams(options.subject);
   if (id === 'tests') loadOnlineTests();
   if (id === 'results') loadOnlineResults();
@@ -233,6 +355,8 @@ async function onSession(u, request) {
   $('profileDetails').classList.toggle('hidden', !u);
   if (!u) {
     adminMode = false;
+    studentTrack = '';
+    applyTrackUI();
     $('materialsMessage').textContent = 'Log in to view published study materials.';
     $('materialsList').innerHTML = '';
     $('dashMessage').textContent = 'Please log in to view your dashboard.';
@@ -244,7 +368,9 @@ async function onSession(u, request) {
   }
   $('dashMessage').textContent = 'Loading your account information…';
   markyStatus('dashMessage', 'loading');
-  $('profileEmail').textContent = u.email || '—';
+  showLoginIdentity(u.email);
+  studentTrack = validTrack(u.user_metadata?.education_track);
+  applyTrackUI();
   $('profileName').textContent = u.user_metadata?.full_name || 'Not added yet';
   $('profileRole').textContent = 'Student';
   try {
@@ -253,9 +379,10 @@ async function onSession(u, request) {
     if (p.error) throw p.error;
     if (p.data) {
       $('profileName').textContent = p.data.full_name || u.user_metadata?.full_name || 'Not added yet';
-      $('profileEmail').textContent = p.data.email || u.email || '—';
+      showLoginIdentity(p.data.email || u.email);
       $('profileRole').textContent = p.data.role || 'student';
       adminMode = p.data.role === 'admin';
+      if (adminMode) { studentTrack = ''; applyTrackUI(); }
       if (adminMode) {
         // Administrators work in admin.html. Institute information stays readable here.
         if (studentPages.has(document.querySelector('.page.active').id) && !recoveryMode) location.replace('admin.html');
@@ -351,7 +478,7 @@ async function loadStudyMaterials() {
     });
     if(request!==materialsLoadRequest || currentUserId && user.id!==currentUserId)return;
     if (error) throw error;
-    const rows = (data || []).filter(item => item.is_published);
+    const rows = (data || []).filter(item => item.is_published && matchesTrack(materialTrack(item)));
     $('materialsMessage').textContent = rows.length ? `${rows.length} study material(s) available.` : 'No published study materials are available yet.';
     if (!rows.length) markyStatus('materialsMessage', 'empty');
     for (const item of rows) {
@@ -434,7 +561,12 @@ async function loadPracticeExams(subject = '', refresh = false) {
       .eq('published', true).order('title');
     if (request !== practiceLoadRequest) return;
     if (error) throw error;
-    practiceCatalog = (data || []).map(bank => ({...bank,group:practiceSubject(bank)}));
+    practiceCatalog = (data || []).filter(bank => matchesTrack(bank.education_level)).map(bank => ({...bank,group:practiceSubject(bank)}));
+    if (studentTrack && !practiceCatalog.length && data?.length) {
+      practiceMessage('No ' + trackLabels[studentTrack] + ' question banks are published yet.');
+      appendAction(host, 'Change learning track', () => showPage('dashboard'));
+      return;
+    }
     showBankList(subject);
   } catch (e) {
     if (request !== practiceLoadRequest) return;
@@ -525,19 +657,20 @@ async function loadOnlineTests() {
     const {
       data,
       error
-    } = await sb.from('exams').select('id,title,description,duration_minutes,created_at').eq('published', true).order('created_at', {
+    } = await sb.from('exams').select('id,title,description,duration_minutes,created_at,education_level').eq('published', true).order('created_at', {
       ascending: false
     });
     if(request!==examLoadRequest)return;
     if (error) throw error;
-    if (!data?.length) {
-      testMessage(liveExamMessage() || 'No examinations have been published yet. Please check again later.');
+    const exams = (data || []).filter(ex => matchesTrack(ex.education_level));
+    if (!exams.length) {
+      testMessage(data?.length ? 'No ' + trackLabels[studentTrack] + ' tests are published yet.' : liveExamMessage() || 'No examinations have been published yet. Please check again later.');
       markyStatus('testsMessage', 'empty');
       appendAction(host,'Check again',()=>loadOnlineTests());
       return;
     }
     testMessage('The timer starts when you open a test. Review your answers after submission.');
-    data.forEach(ex => {
+    exams.forEach(ex => {
       const card = document.createElement('div');
       card.className = 'examCard';
       card.appendChild(safeText('strong', '', ex.title));
@@ -853,3 +986,20 @@ function onStart(connected) {
   }
 
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  $('authSwitchButton').addEventListener('click', () => {
+    $('mode').value = $('mode').value === 'signup' ? 'signin' : 'signup';
+    toggleMode();
+    $('accountMessage').textContent = 'Enter your account details.';
+    $('accountMessage').classList.remove('isError', 'isSuccess');
+  });
+  $('signupMethodButton').addEventListener('click', () => {
+    signupMethod = signupMethod === 'username' ? 'email' : 'username';
+    toggleMode();
+  });
+  for (const b of document.querySelectorAll('#trackCard [data-track]')) b.addEventListener('click', () => saveTrack(b.dataset.track));
+  $('changePasswordButton').addEventListener('click', () => { passwordChangeMode = true; beginPasswordRecovery(); });
+  toggleMode();
+  applyTrackUI();
+});

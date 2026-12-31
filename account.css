@@ -1,0 +1,32 @@
+/* Login / sign-up page, learning track, and dashboard additions. Uses system.css tokens. */
+.authIntro{margin:0 0 14px}
+.fieldHint{margin:-6px 0 12px;font-size:13px;color:var(--muted);line-height:1.4}
+.linkButton{display:inline;min-height:44px;padding:0 4px;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none}
+.linkButton:hover{color:var(--primary-hover)}
+.authSwitch{margin:14px 0 0;text-align:center;font-size:15px;color:var(--secondary)}
+.authSwitch+.authSwitch{margin-top:0}
+#authForm.recovering :is(#emailWrap,#usernameWrap,label[for=password]),#authForm.recovering>.passwordField{display:none}
+#authForm.recovering ~ .authSwitch{display:none}
+
+.trackChoice{border:0;margin:0 0 14px;padding:0;min-width:0;display:grid;gap:8px}
+.trackChoice legend{padding:0;margin-bottom:6px}
+.trackOption{position:relative;display:block;cursor:pointer}
+.trackOption input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.trackOption>span{display:grid;gap:2px;padding:12px 14px;border:1.5px solid var(--control);border-radius:10px;background:var(--surface);transition:border-color var(--fast),background var(--fast)}
+.trackOption strong{font-size:16px}
+.trackOption small{font-weight:400;font-size:13px;color:var(--secondary)}
+.trackOption:hover>span{background:var(--secondary-hover)}
+.trackOption input:checked+span{border-color:var(--blue);background:var(--info-bg);box-shadow:inset 0 0 0 1px var(--blue)}
+.trackOption input:focus-visible+span{outline:3px solid var(--focus);outline-offset:3px}
+@media(min-width:600px){.trackChoice{grid-template-columns:1fr 1fr}.trackChoice legend{grid-column:1/-1}}
+
+.trackCard{margin-top:18px}
+.trackCard .small{margin:6px 0 12px}
+.trackSwitch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trackSwitch button{display:grid;gap:2px;justify-items:start;text-align:left;padding:12px 14px;border:1.5px solid var(--control);border-radius:10px;background:var(--surface);min-height:56px}
+.trackSwitch button small{font-weight:400;font-size:13px;color:var(--secondary)}
+.trackSwitch button[aria-pressed=true]{border-color:var(--blue);background:var(--info-bg);box-shadow:inset 0 0 0 1px var(--blue);color:var(--info)}
+.trackSwitch button:disabled{opacity:.6}
+@media(max-width:420px){.trackSwitch{grid-template-columns:1fr}}
+.trackNote{margin:12px 0 0;color:var(--surface);font-size:15px}
+.trackNote .linkButton{color:var(--yellow)}

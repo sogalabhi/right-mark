@@ -8,10 +8,11 @@
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/Manrope_700Bold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="system.css?v=68764cfcdf">
-  <link rel="stylesheet" href="home.css?v=e8985057ca">
+  <link rel="stylesheet" href="home.css?v=24d7543182">
   <link rel="stylesheet" href="pages.css?v=38d951fcb3">
   <link rel="stylesheet" href="student-quiz.css?v=81580164a6">
-  <link rel="stylesheet" href="quiz-home.css?v=20261231">
+  <link rel="stylesheet" href="quiz-home.css?v=24d7543182">
+  <link rel="stylesheet" href="account.css?v=3934542478">
 </head>
 <body data-site="student">
 <svg class="svgSymbols" aria-hidden="true" width="0" height="0">
@@ -30,11 +31,11 @@
    <button data-page="practice">Practice</button>
    <button data-page="tests">Online tests</button>
    <button data-page="materials">Study materials</button>
-   <button data-page="results">Results</button>
    <a href="quiz-instructions.html">Quiz competition</a>
    <div class="more">
     <button id="moreToggle" aria-expanded="false" aria-controls="moreLinks">More <svg class="icon"><use href="#chevron"/></svg></button>
     <div id="moreLinks" hidden>
+     <button data-page="results">Results</button>
      <button data-page="dashboard">Dashboard</button>
      <button data-page="account">Student account</button>
      <button data-page="about">About us</button>
@@ -116,6 +117,7 @@
      <button aria-pressed="false" aria-controls="competitive">Competitive exams</button>
     </div>
    </div>
+   <p id="trackNote" class="trackNote" hidden></p>
    <div id="school" class="subjectList">
     <button data-page="practice" data-subject="Science"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10"/></svg></span>Science<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
     <button data-page="practice" data-subject="Mathematics"><span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M3 6h7M6.5 3v6M14 6h7M4 14l5 5m0-5-5 5M14 15h7m-7 4h7"/></svg></span>Mathematics<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
@@ -151,15 +153,18 @@
  </section>
 
   <section id="account" class="page">
-  <h2>Student Account</h2>
+  <h2 id="accountTitle">Log in</h2>
   <div class="panel auth-panel">
-  <div class="head">Secure Student Login / Registration</div>
+  <p id="accountIntro" class="small authIntro">Use your username or email and password.</p>
   <form id="authForm" novalidate>
-  <label class="label" for="mode">Choose action</label>
-  <select id="mode" class="field" onchange="toggleMode()"><option value="signin">Login</option><option value="signup">Register new account</option></select>
+  <input type="hidden" id="mode" value="signin" onchange="toggleMode()">
   <div id="nameWrap" class="hidden">
   <label class="label" for="fullName">Full name</label>
   <input id="fullName" class="field" autocomplete="name" placeholder="Enter your full name"></div>
+  <fieldset id="trackWrap" class="trackChoice hidden"><legend class="label">What are you preparing for?</legend>
+  <label class="trackOption"><input type="radio" name="educationTrack" value="school"><span><strong>School</strong><small>Classes 6–12</small></span></label>
+  <label class="trackOption"><input type="radio" name="educationTrack" value="competitive"><span><strong>Competitive exams</strong><small>Practice tests and study material</small></span></label>
+  </fieldset>
   <div id="mobileWrap" class="hidden">
   <label class="label" for="mobileNumber">Mobile Number</label>
   <input id="mobileNumber" class="field" type="tel" maxlength="10" inputmode="numeric" placeholder="Enter 10-digit mobile number"> </div>
@@ -169,8 +174,14 @@
   <div id="courseWrap" class="hidden">
   <label class="label" for="classCourse">Class / Course</label>
   <input id="classCourse" class="field" type="text" placeholder="e.g. 10th Standard, B.A., M.A."> </div>
-  <label class="label" for="email">Email address</label>
-  <input id="email" required class="field" type="email" autocomplete="email" placeholder="Enter your email">
+  <div id="usernameWrap" class="hidden">
+  <label class="label" for="username">Username</label>
+  <input id="username" class="field" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="e.g. anil_10b">
+  <p class="fieldHint">3–20 letters, numbers or _ . You will log in with this, so remember it.</p></div>
+  <div id="emailWrap">
+  <label class="label" id="emailLabel" for="email">Username or email</label>
+  <input id="email" required class="field" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username or email">
+  </div>
   <label class="label" for="password">Password</label>
   <div class="passwordField"><input id="password" required class="field" type="password" autocomplete="current-password" placeholder="At least 6 characters"><button type="button" class="passwordToggle" data-password="password" aria-label="Show password" aria-pressed="false">Show</button></div>
   <div id="confirmWrap" class="hidden">
@@ -179,7 +190,7 @@
   <div id="newPasswordWrap" class="hidden"><label class="label" for="newPassword">New password</label><div class="passwordField"><input id="newPassword" class="field" type="password" autocomplete="new-password" minlength="6"><button type="button" class="passwordToggle" data-password="newPassword" aria-label="Show new password" aria-pressed="false">Show</button></div><label class="label" for="newPasswordConfirm">Confirm new password</label><input id="newPasswordConfirm" class="field" type="password" autocomplete="new-password" minlength="6"><button id="saveNewPassword" class="primary" type="button">Save new password</button></div>
   <button id="authButton" disabled class="primary auth-submit" type="submit">Login</button>
   <button id="resetPasswordButton" class="outline auth-reset" type="button" onclick="resetPassword()">Forgot password?</button>
-  </form><div id="accountMessage" role="status" aria-live="polite" class="status">Enter your account details.</div></div></section>
+  </form><div id="accountMessage" role="status" aria-live="polite" class="status">Enter your account details.</div><p class="authSwitch"><span id="authSwitchText"></span> <button type="button" id="authSwitchButton" class="linkButton"></button></p><p class="authSwitch hidden" id="signupMethodRow"><button type="button" id="signupMethodButton" class="linkButton"></button></p></div></section>
   <section id="practice" class="page">
   <h2>Practice MCQs</h2>
   <div class="panel">
@@ -209,9 +220,11 @@
   <div class="panel">
   <div id="dashMessage" class="notice">Please log in to view your dashboard.</div>
   <div id="profileDetails" class="profileDetails hidden">
-  <div class="profileIntro"><div class="eyebrow">Your learning space</div><div class="head">Account information</div><p><b>Name</b><span id="profileName">Not added</span></p><p><b>Email</b><span id="profileEmail">—</span></p><p><b>Account type</b><span id="profileRole">Student</span></p></div>
+  <div class="profileIntro"><div class="eyebrow">Your learning space</div><div class="head">Account information</div><p><b>Name</b><span id="profileName">Not added</span></p><p><b id="profileLoginLabel">Email</b><span id="profileEmail">—</span></p><p><b>Account type</b><span id="profileRole">Student</span></p></div>
+  <div id="trackCard" class="trackCard"><div class="head">Learning track</div><p id="trackStatus" class="small" role="status"></p>
+  <div class="trackSwitch" role="group" aria-label="Learning track"><button type="button" data-track="school" aria-pressed="false">School<small>Classes 6–12</small></button><button type="button" data-track="competitive" aria-pressed="false">Competitive exams<small>Tests and study material</small></button></div></div>
   <div id="dashboardStats" class="dashboardStats" aria-label="Exam summary"><div class="stat"><span class="statValue" id="attemptCount">—</span><span class="statLabel">Exam attempts</span></div><div class="stat"><span class="statValue" id="bestPercentage">—</span><span class="statLabel">Best percentage</span></div><div class="stat"><span class="statValue" id="latestAttempt">—</span><span class="statLabel">Latest result</span></div></div><p id="dashboardNoAttempts" class="small" hidden>No saved exam attempts yet. Your summaries will appear after your first submitted test.</p>
-  <div class="dashboardActions"><button class="primary" data-page="practice">Practise questions</button><button class="outline" data-page="results">View exam history</button></div></div> </div>
+  <div class="dashboardActions"><button class="primary" data-page="practice">Practise questions</button><button class="outline" data-page="results">View exam history</button><button class="outline" id="changePasswordButton" type="button">Change password</button></div></div> </div>
   </section>
   <section id="gratitude" class="page" >
   <div class="infoPage">
@@ -298,7 +311,7 @@
 <script src="marky.js?v=d07411bd27"></script>
 <script src="student-quiz.js?v=b667d1921c"></script>
 <script src="practice-catalog.js?v=1d0c18a085"></script>
-<script src="app.js?v=8daaee54ea"></script>
+<script src="app.js?v=d98faa906c"></script>
 <script src="quiz-countdown.js?v=20261231"></script>
 </body>
 </html>
