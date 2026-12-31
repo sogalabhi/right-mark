@@ -20,7 +20,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     for i,(title,rs) in enumerate(sorted(sets.items())):
         d=mk(title,rs,i); name=re.sub(r'\W+','_',title)[:30]
-        open(f'{OUT}/{name}.html','w').write(f'<!doctype html><html><head><meta charset="utf-8"><base href="../../../../"><link rel="stylesheet" href="qa/payments/report/report.css"><script src="qa/payments/report/report-charts.js"></script><script src="qa/payments/report/report.js"></script></head><body><script>renderReport({json.dumps(d)}).then(r=>window.__r=r)</script></body></html>')
+        open(f'{OUT}/{name}.html','w').write(f'<!doctype html><html><head><meta charset="utf-8"><base href="../../../../"><link rel="stylesheet" href="exam-report.css"><script src="exam-report-charts.js"></script><script src="exam-report.js"></script></head><body><script>renderReport({json.dumps(d)}).then(r=>window.__r=r)</script></body></html>')
         pg=b.new_page(); pg.route('**/cdn.jsdelivr.net/**',lambda r:r.abort()); pg.goto(f'http://127.0.0.1:8768/qa/payments/report/_out/{name}.html'); pg.wait_for_function('window.__r'); info=pg.evaluate('window.__r')
         pdf=f'{OUT}/{name}.pdf'
         dense=False

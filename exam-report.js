@@ -1,4 +1,4 @@
-// Builds the whole report DOM from {test, student, date, questions:[{n,q,opts:{A..D},key,expl,mine,marks}], history:[{label,pct}]}
+// Builds the whole report DOM from {test, profile:{name,login,mobile,course,track,address}, date, questions:[{n,q,opts:{A..D},key,expl,mine,marks}], history:[{label,pct}]}
 (function (g) {
   const L = ['A', 'B', 'C', 'D'], esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const status = (q) => (!q.mine ? 'skip' : q.mine === q.key ? 'right' : 'wrong');

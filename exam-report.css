@@ -1,13 +1,13 @@
 /* A4 print layout. Works in black and white: status is always a symbol + a word + a pattern. */
-@font-face{font-family:"DM Sans";src:url(../../../fonts/DMSans_400Regular.ttf);font-weight:400}
-@font-face{font-family:"DM Sans";src:url(../../../fonts/DMSans_700Bold.ttf);font-weight:700}
-@font-face{font-family:Manrope;src:url(../../../fonts/Manrope_700Bold.ttf);font-weight:700}
+@font-face{font-family:"DM Sans";src:url(fonts/DMSans_400Regular.ttf);font-weight:400}
+@font-face{font-family:"DM Sans";src:url(fonts/DMSans_700Bold.ttf);font-weight:700}
+@font-face{font-family:Manrope;src:url(fonts/Manrope_700Bold.ttf);font-weight:700}
 @page{size:A4;margin:10mm 11mm 15mm}
 *{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;color:#101d42;font:9.5pt/1.35 "DM Sans",system-ui,sans-serif}
 h1,h2,h3,b,strong{font-family:Manrope,"DM Sans",sans-serif;font-weight:700}
-.wm{position:fixed;inset:0;z-index:-1;background:url(../../../assets/brand.svg) center 50%/340px no-repeat;opacity:.09}
+.wm{position:fixed;inset:0;z-index:-1;background:url(assets/brand.svg) center 50%/340px no-repeat;opacity:.09}
 .top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #101d42;padding-bottom:6px;margin-bottom:10px}
 .top img{height:26px}.top span{font-size:9pt}
 h1{font-size:19pt;margin:0 0 2px;line-height:1.1}

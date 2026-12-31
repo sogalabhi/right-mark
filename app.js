@@ -14,6 +14,7 @@ const USERNAME_DOMAIN = 'students.rightmarkexam.in';
 let signupMethod = 'username';
 let studentTrack = '';
 let passwordChangeMode = false;
+const loginNameOf = email => String(email || '').replace(/@students\.rightmarkexam\.in$/i, '');
 const trackLabels = {school: 'School (Classes 6–12)', competitive: 'Competitive exams'};
 const usernameEmail = name => name.toLowerCase() + '@' + USERNAME_DOMAIN;
 const loginEmail = text => { const v = text.trim(); return v.includes('@') ? v : usernameEmail(v); };
@@ -855,10 +856,11 @@ async function submitOnlineExam(autoSubmit) {
   host.append(safeText('p','small','Your result is saved to your account.'),safeText('h3','','Answer review'));
   const reviewVersion = examLoadRequest;
   const reviewById = new Map((Array.isArray(result?.review) ? result.review : []).map(x=>[x.question_id,x]));
+  const reportCtx = {};
   try {
     const {data:{user}} = await sb.auth.getUser();
     if (user) {
-      let studentName = user.user_metadata?.full_name || user.email || 'Student';
+      let studentName = user.user_metadata?.full_name || loginNameOf(user.email) || 'Student';
       let mobile = user.user_metadata?.mobile_number || 'Not provided';
       let school = user.user_metadata?.school_college_address || 'Not provided';
       let course = user.user_metadata?.class_course || 'Not provided';
@@ -871,6 +873,18 @@ async function submitOnlineExam(autoSubmit) {
       const identity = safeText('p','small',`Student: ${studentName} • Mobile: ${mobile} • School: ${school} • Class / Course: ${course} • Attempt: ${attempt} • Date: ${new Date().toLocaleDateString()}`);
       if(reviewVersion!==examLoadRequest)return;
       identity.classList.add('print-meta'); host.append(identity);
+      // Real details only. A username account shows the username, never the placeholder address.
+      const isPlaceholder = /@students\.rightmarkexam\.in$/i.test(user.email || '');
+      Object.assign(reportCtx, {
+        profile: {name: studentName, loginLabel: isPlaceholder ? 'Username' : 'Login', login: loginNameOf(user.email), mobile: mobile === 'Not provided' ? '' : mobile,
+          course: course === 'Not provided' ? '' : course, address: school === 'Not provided' ? '' : school, track: trackLabels[studentTrack] || ''},
+        history: error ? [] : null
+      });
+      if (!error) {
+        const {data:allRows} = await sb.from('attempts').select('percentage,created_at').eq('student_id',user.id).order('created_at',{ascending:true});
+        reportCtx.history = (allRows||[]).slice(0,-1).slice(-4).filter(r => Number.isFinite(Number(r.percentage)))
+          .map(r => ({label:new Date(r.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'}), pct:Math.round(Number(r.percentage))}));
+      }
     }
   } catch { host.appendChild(safeText('p','small','Profile details were unavailable for the printable copy.')); }
   if(reviewVersion!==examLoadRequest)return;
@@ -905,12 +919,41 @@ async function submitOnlineExam(autoSubmit) {
     }
     evaluated[0].before(filters);
   }
+  if (reviewById.size && reportCtx.profile) {
+    const reportBtn=document.createElement('button'); reportBtn.className='primary no-print'; reportBtn.textContent='Download performance report (PDF)';
+    reportBtn.addEventListener('click',()=>{
+      const data = {test: exam.title, profile: reportCtx.profile, date: new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}), history: reportCtx.history || [],
+        questions: questions.filter(q=>reviewById.has(q.id)).map((q,i)=>{const r=reviewById.get(q.id), sel=selections[q.id];
+          return {n:i+1, q:q.question_text, opts:{A:q.option_a,B:q.option_b,C:q.option_c,D:q.option_d}, key:'ABCD'[Number(r.correct_option)], mine:sel===undefined||sel===null?'':'ABCD'[sel], expl:r.explanation||'', marks:Number(q.marks)||1};})};
+      try { localStorage.setItem('rm_exam_report', JSON.stringify(data)); } catch { reportBtn.textContent='Could not open the report. Please allow site storage.'; return; }
+      openReportViewer(exam.title, reportBtn);
+    });
+    host.appendChild(reportBtn);
+  }
   const printBtn=document.createElement('button'); printBtn.className='gold no-print'; printBtn.textContent='Print / Save evaluated paper as PDF';
   printBtn.addEventListener('click',()=>{document.body.classList.add('print-evaluated');window.print();}); host.appendChild(printBtn);
   const back=document.createElement('button'); back.className='primary no-print'; back.textContent='Back to examinations';
   back.addEventListener('click',()=>{host.classList.add('hidden');loadOnlineTests();}); host.appendChild(back);
   loadOnlineResults();
   loadDashboardSummary(currentUserId,sessionRequest);
+}
+// Shows the performance report inside the site. The student reads it first, then downloads it as a PDF.
+function openReportViewer(title, opener) {
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-label', 'Performance report: ' + title);
+  dialog.style.cssText = 'width:min(880px,100vw);height:100dvh;max-width:100vw;max-height:100dvh;margin:0 auto;padding:0;border:0;display:flex;flex-direction:column;background:#fff';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:2px solid #101d42;background:#fff';
+  const heading = safeText('strong', '', 'Performance report');
+  const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:8px';
+  const frame = document.createElement('iframe');
+  frame.title = 'Performance report'; frame.src = 'exam-report.html'; frame.style.cssText = 'flex:1;width:100%;border:0;background:#fff';
+  const make = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.style.minHeight = '44px'; b.addEventListener('click', fn); return b; };
+  const download = make('Download PDF', 'gold', () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { window.print(); } });
+  const close = make('Close', 'primary', () => dialog.close());
+  actions.append(download, close); bar.append(heading, actions); dialog.append(bar, frame);
+  dialog.addEventListener('close', () => { dialog.remove(); opener?.focus(); });
+  document.body.append(dialog); dialog.showModal();
 }
 let resultsLoadRequest = 0;
 async function loadOnlineResults() {
