@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="../../../">
+<link rel="stylesheet" href="system.css"><style>
+body{background:#cfd5e6;margin:0;padding:24px;display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+.sheet{position:relative;width:794px;height:1123px;background:#fff;color:var(--ink);overflow:hidden;padding:64px 64px 56px;box-shadow:0 8px 30px rgb(16 29 66/25%)}
+.sheet:before{content:"";position:absolute;inset:0;background:url(assets/brand.svg) center 52%/430px no-repeat;opacity:.07;pointer-events:none}
+.sheet>*{position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--blue);padding-bottom:12px;margin-bottom:26px;font-size:13px;color:var(--muted)}
+.top img{height:30px}
+.foot{position:absolute!important;left:64px;right:64px;bottom:28px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.tag{display:inline-block;background:var(--yellow);padding:4px 12px;border-radius:99px;font:700 12px var(--heading)}
+.cover h1{font-size:46px;line-height:1.1;margin:14px 0 10px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0}
+.k{border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;background:#fffffff0}.k b{display:block;font:700 34px var(--heading);color:var(--blue)}.k span{color:var(--muted);font-size:13px}
+.k.ok b{color:var(--success)}.k.bad b{color:var(--error)}
+h2{font-size:22px;margin:22px 0 10px}
+.q{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fffffff2;margin-bottom:14px}
+.opt{display:flex;gap:10px;padding:9px 12px;border-radius:10px;margin:6px 0;border:1px solid var(--line);font-size:15px}
+.opt.right{background:var(--success-bg);border-color:#9fdcbf}.opt.wrong{background:var(--error-bg);border-color:#f1b5bd}
+.opt i{font:700 13px var(--heading);width:22px;flex:none}
+.why{background:var(--info-bg);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--info);margin-top:10px}
+.bars div{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:14px}.bars span{width:150px}.bars i{display:block;height:12px;border-radius:99px;background:var(--blue)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+</style></head><body>
+<section class="sheet cover" id="p1"><div class="top"><img src="assets/brand.svg" alt="RIGHT MARK"><span>Online Test Report</span></div>
+<span class="tag">SAMPLE DATA</span><h1>Indian Polity:<br>Test 1</h1><p style="font-size:18px;color:var(--secondary)">Prepared for <b>Stu</b> · Competitive exams</p>
+<div class="grid" style="margin-top:46px"><div class="k"><b>24/30</b><span>Score</span></div><div class="k"><b>80%</b><span>Percentage</span></div><div class="k"><b>31 Dec 2026</b><span>Date taken</span></div></div>
+<p style="max-width:520px;color:var(--secondary)">This report lists every question with your answer, the correct answer and the explanation, so you can see exactly what to revise.</p>
+<div class="foot"><span>rightmarkexam.in</span><span>Page 1</span></div></section>
+<section class="sheet" id="p2"><div class="top"><img src="assets/brand.svg" alt="RIGHT MARK"><span>Indian Polity: Test 1</span></div>
+<h2 style="margin-top:0">Your result at a glance</h2>
+<div class="grid"><div class="k ok"><b>24</b><span>Correct</span></div><div class="k bad"><b>5</b><span>Wrong</span></div><div class="k"><b>1</b><span>Not answered</span></div></div>
+<h2>Where the marks went</h2><div class="bars"><div><span>Fundamental Rights</span><i style="width:260px"></i>8/8</div><div><span>Parliament</span><i style="width:210px"></i>7/9</div><div><span>Judiciary</span><i style="width:150px;background:var(--error)"></i>4/7</div><div><span>Federalism</span><i style="width:190px"></i>5/6</div></div>
+<p class="note">Sample only. Topic bars need a topic on each question, which the database does not store today.</p>
+<h2>Revise first</h2><div class="q"><b>Judiciary</b><p style="color:var(--secondary);margin-top:6px">You missed 3 of 7 questions. Questions 6, 11 and 17 are explained on pages 8, 12 and 18.</p></div>
+<div class="foot"><span>rightmarkexam.in</span><span>Page 2</span></div></section>
+<section class="sheet" id="p3"><div class="top"><img src="assets/brand.svg" alt="RIGHT MARK"><span>Question review</span></div>
+<div class="q"><div style="display:flex;justify-content:space-between"><b>Question 6</b><span class="tag" style="background:var(--error-bg);color:var(--error)">Wrong · 1 mark</span></div>
+<p style="margin:10px 0 8px">Who appoints the Chief Justice of India?</p>
+<div class="opt"><i>A</i>Prime Minister</div><div class="opt wrong"><i>B</i>Law Minister · your answer</div><div class="opt right"><i>C</i>President of India · correct</div><div class="opt"><i>D</i>Speaker of Lok Sabha</div>
+<div class="why"><b>Explanation.</b> Sample text. The explanation written in the exam is printed here.</div></div>
+<div class="q"><div style="display:flex;justify-content:space-between"><b>Question 7</b><span class="tag" style="background:var(--success-bg);color:var(--success)">Correct · 1 mark</span></div>
+<p style="margin:10px 0 8px">Sample question text goes here.</p><div class="opt"><i>A</i>Option A</div><div class="opt right"><i>B</i>Option B · your answer, correct</div><div class="opt"><i>C</i>Option C</div><div class="opt"><i>D</i>Option D</div></div>
+<div class="foot"><span>rightmarkexam.in</span><span>Page 8</span></div></section></body></html>
