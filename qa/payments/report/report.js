@@ -37,6 +37,12 @@
       ${cell('Class / course', p.course)}${cell('Preparing for', p.track)}
       <div class="wide"><span>School / college address</span><b>${esc(p.address || 'Not provided')}</b></div></section>`;
   }
+  // Same moods and thresholds as the Marky reactions shown after an online test in the app (marky.js).
+  const MARKY = [[0, 'sad', 'Tough round. Let\u2019s review one question at a time.'], [21, 'thinking', 'Let\u2019s look at the tricky ones together.'], [41, 'hopeful', 'You\u2019re getting there!'], [61, 'happy', 'Nice work! Keep going.'], [76, 'excited', 'Great work! High five!'], [90, 'amazed', 'Wow, so close to perfect!'], [100, 'perfect', 'Perfect! Every mark counts.']];
+  function marky(pct) {
+    const m = MARKY.filter((r) => pct >= r[0]).pop();
+    return `<figure class="marky"><img src="assets/orbit.svg#${m[1]}" alt="Marky, the RIGHT MARK star" width="124" height="124"><figcaption>${m[2]}</figcaption></figure>`;
+  }
   const PAGE_H = 985, GAP = 5; // usable A4 height is 1028 CSS px (272 mm); 4% held back so the estimate never under-counts
   function build(d, hidden) {
     const a = analyse(d), C = g.RMCharts, total = a.gained + a.lostWrong + a.lostSkip, pct = Math.round((a.gained / (total || 1)) * 100);
@@ -45,7 +51,7 @@
     <div class="top"><img src="assets/brand.svg" alt="RIGHT MARK"><span>Online Test Report \u00b7 rightmarkexam.in</span></div>
     <h1>${esc(d.test)}</h1>${who(d)}
     <div class="rowA"><div>${C.donut({ right: a.right, wrong: a.wrong, skip: a.skip }, pct + '%', a.gained + ' of ' + total + ' marks')}</div>
-      <div class="tiles"><div class="tile"><b>${a.gained}/${total}</b><span>Score</span></div><div class="tile"><b>${pct}%</b><span>Percentage</span></div><div class="tile"><b>${a.n - a.skip}/${a.n}</b><span>Answered</span></div></div></div>
+      ${marky(pct)}<div class="tiles"><div class="tile"><b>${a.gained}/${total}</b><span>Score</span></div><div class="tile"><b>${pct}%</b><span>Percentage</span></div><div class="tile"><b>${a.n - a.skip}/${a.n}</b><span>Answered</span></div></div></div>
     <h2>Question by question</h2>${C.questionMap(a.res)}
     <div class="row2"><div><h2>Start, middle and end</h2>${C.positionBars(a.res, 3, 372)}</div><div><h2>Options you chose</h2>${C.optionBias(a.picked, a.key)}</div></div>
     <div class="row2"><div><h2>Your last tests</h2>${hist.length > 1 ? C.trend(hist) : '<p class="meta">Take more tests to see your trend.</p>'}</div><div><h2>What to do next</h2><ul class="take">${next.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div></div>

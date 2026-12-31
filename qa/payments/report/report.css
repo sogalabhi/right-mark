@@ -13,7 +13,7 @@ h1,h2,h3,b,strong{font-family:Manrope,"DM Sans",sans-serif;font-weight:700}
 h1{font-size:19pt;margin:0 0 2px;line-height:1.1}
 .meta{margin:0 0 10px;font-size:10pt}
 h2{font-size:11pt;margin:9px 0 4px;border-left:5px solid #101d42;padding-left:8px}
-.rowA{display:grid;grid-template-columns:440px 1fr;gap:12px;align-items:center;margin-top:4px}.tiles{display:grid;gap:7px}
+.rowA{display:grid;grid-template-columns:440px 124px 1fr;gap:12px;align-items:center;margin-top:4px}.tiles{display:grid;gap:7px}
 .tile{border:2px solid #101d42;border-radius:8px;padding:3px 8px;text-align:center}
 .tile b{display:block;font-size:17pt;line-height:1.1}.tile span{font-size:9pt}
 .row2{display:grid;grid-template-columns:372px 1fr;gap:12px;align-items:start}
@@ -40,3 +40,5 @@ svg{display:block;max-width:100%;height:auto}
 .who{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 12px;border:2px solid #101d42;border-radius:8px;padding:6px 10px;margin:4px 0 2px}
 .who div{min-width:0}.who span{display:block;font-size:8.5pt;color:#3b4863}.who b{display:block;font-size:10pt;overflow-wrap:anywhere}
 .who .wide{grid-column:span 2}
+.marky{margin:0;text-align:center}.marky img{display:block;width:124px;height:124px;object-fit:contain;margin:0 auto}
+.marky figcaption{font-size:8.5pt;line-height:1.2;margin-top:2px}
