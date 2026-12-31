@@ -21,6 +21,8 @@ const validTrack = v => v === 'school' || v === 'competitive' ? v : '';
 // A missing level or class means the item is shared, so it stays visible to everyone.
 const matchesTrack = level => !studentTrack || !level || level === studentTrack;
 const materialTrack = item => { const c = String(item.class_name || ''); return !c ? '' : /competitive/i.test(c) ? 'competitive' : 'school'; };
+// Username accounts are stored under a placeholder address that is never shown to anyone.
+const loginNameOf = email => String(email || '').replace(/@students\.rightmarkexam\.in$/i, '');
 function showLoginIdentity(email) {
   const suffix = '@' + USERNAME_DOMAIN;
   const isUsername = !!email && email.toLowerCase().endsWith(suffix);
@@ -858,7 +860,7 @@ async function submitOnlineExam(autoSubmit) {
   try {
     const {data:{user}} = await sb.auth.getUser();
     if (user) {
-      let studentName = user.user_metadata?.full_name || user.email || 'Student';
+      let studentName = user.user_metadata?.full_name || loginNameOf(user.email) || 'Student';
       let mobile = user.user_metadata?.mobile_number || 'Not provided';
       let school = user.user_metadata?.school_college_address || 'Not provided';
       let course = user.user_metadata?.class_course || 'Not provided';
